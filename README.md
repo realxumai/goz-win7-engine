@@ -4,6 +4,8 @@
 [![Platform: Windows 7 SP1 x64](https://img.shields.io/badge/platform-Windows%207%20SP1%20x64-0078D6.svg)](#requirements)
 [![Rust](https://img.shields.io/badge/rust-1.94%2B-orange.svg)](rust-toolchain.toml)
 
+[**简体中文**](README.zh-CN.md) | English
+
 **goz-win7** is a Windows 7 SP1 x64 fork of **goz** (*göz*, pronounced /ɟøz/), the instant file-search engine for Windows NTFS, written in Rust. It is an unofficial fork, not affiliated with or endorsed by the upstream author; the original MIT copyright, license and attribution are kept (see [NOTICE](NOTICE) and [LICENSE](LICENSE)).
 
 goz-win7 indexes every filename on your fixed NTFS volumes and answers substring queries in single-digit milliseconds, from the command line (`goz-win7.exe`) or from your own tools over the `\\.\pipe\goz-win7-v1` named pipe. The daemon is `goz-win7d.exe` and the Windows service is `goz-win7`.
