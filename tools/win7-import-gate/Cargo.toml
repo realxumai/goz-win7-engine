@@ -1,0 +1,10 @@
+[package]
+name = "win7-import-gate"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "win7-import-gate"
+path = "src/main.rs"
+
+[workspace]

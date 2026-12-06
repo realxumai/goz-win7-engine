@@ -8,19 +8,26 @@
 //! ended. The callback runs on a system thread pool, the same for the service
 //! and for a console run, and the removal waits while it blocks.
 //!
+//! `CM_Register_Notification` arrived with Windows 8. It is resolved at run
+//! time and, where it is absent (Windows 7), registration becomes a no-op:
+//! indexed volumes then have no early removal notification, but indexing and
+//! search are unaffected.
+//!
 //! See [Registering for device notification](https://learn.microsoft.com/windows/win32/devio/registering-for-device-notification)
 //! and [`CM_Register_Notification`](https://learn.microsoft.com/windows/win32/api/cfgmgr32/nf-cfgmgr32-cm_register_notification).
 
 use core::ffi::c_void;
 
+use std::sync::OnceLock;
+
 use windows_sys::Win32::Devices::DeviceAndDriverInstallation::{
     CM_MapCrToWin32Err, CM_NOTIFY_ACTION, CM_NOTIFY_ACTION_DEVICEQUERYREMOVE,
     CM_NOTIFY_ACTION_DEVICEQUERYREMOVEFAILED, CM_NOTIFY_ACTION_DEVICEREMOVECOMPLETE,
     CM_NOTIFY_ACTION_DEVICEREMOVEPENDING, CM_NOTIFY_EVENT_DATA, CM_NOTIFY_FILTER,
-    CM_NOTIFY_FILTER_TYPE_DEVICEHANDLE, CM_Register_Notification, CM_Unregister_Notification,
-    CR_SUCCESS, HCMNOTIFICATION,
+    CM_NOTIFY_FILTER_TYPE_DEVICEHANDLE, CONFIGRET, CR_SUCCESS, HCMNOTIFICATION,
 };
 use windows_sys::Win32::Foundation::{ERROR_GEN_FAILURE, ERROR_SUCCESS};
+use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
 
 use crate::error::WinError;
 use crate::volume::VolumeHandle;
@@ -41,6 +48,55 @@ pub enum DeviceEvent {
 /// The callback a registration calls, boxed so its address is stable.
 type Callback = Box<dyn Fn(DeviceEvent) + Send + Sync>;
 
+type NotifyFn = unsafe extern "system" fn(
+    HCMNOTIFICATION,
+    *const c_void,
+    CM_NOTIFY_ACTION,
+    *const CM_NOTIFY_EVENT_DATA,
+    u32,
+) -> u32;
+type RegisterFn = unsafe extern "system" fn(
+    *const CM_NOTIFY_FILTER,
+    *const c_void,
+    Option<NotifyFn>,
+    *mut HCMNOTIFICATION,
+) -> CONFIGRET;
+type UnregisterFn = unsafe extern "system" fn(HCMNOTIFICATION) -> CONFIGRET;
+
+/// The two entry points, absent before Windows 8.
+#[derive(Clone, Copy)]
+struct Api {
+    register: Option<RegisterFn>,
+    unregister: Option<UnregisterFn>,
+}
+
+fn api() -> Api {
+    static API: OnceLock<Api> = OnceLock::new();
+    *API.get_or_init(|| {
+        let none = Api {
+            register: None,
+            unregister: None,
+        };
+        let name: Vec<u16> = "cfgmgr32.dll".encode_utf16().chain([0]).collect();
+        // SAFETY: cfgmgr32 is loaded already (CM_MapCrToWin32Err and the
+        // volume enumeration link against it); a NUL-terminated name read
+        // only during the call.
+        let module = unsafe { GetModuleHandleW(name.as_ptr()) };
+        if module.is_null() {
+            return none;
+        }
+        // SAFETY: NUL-terminated export names; `module` is live.
+        unsafe {
+            Api {
+                register: GetProcAddress(module, c"CM_Register_Notification".as_ptr().cast())
+                    .map(|f| core::mem::transmute_copy(&f)),
+                unregister: GetProcAddress(module, c"CM_Unregister_Notification".as_ptr().cast())
+                    .map(|f| core::mem::transmute_copy(&f)),
+            }
+        }
+    })
+}
+
 /// A registered removal notification, unregistered on drop.
 ///
 /// Never drop one inside its own callback: unregistering waits for the
@@ -50,6 +106,9 @@ pub struct DeviceNotification {
     /// What the system calls through the registration's context. Freed only
     /// after unregistering, which returns once no call is in flight.
     callback: *mut Callback,
+    /// False when the OS has no `CM_Register_Notification` (Windows 7):
+    /// nothing was registered, so nothing is unregistered.
+    registered: bool,
 }
 
 // SAFETY: the registration handle may be unregistered from any thread, and
@@ -59,12 +118,21 @@ unsafe impl Send for DeviceNotification {}
 impl DeviceNotification {
     /// Calls `on_event` for each removal event of the device `volume` is open
     /// on. The registration outlives the handle: once the handle is closed
-    /// for a removal, the outcome still arrives.
+    /// for a removal, the outcome still arrives. On Windows 7, where the
+    /// notification API does not exist, this succeeds without delivering
+    /// events.
     pub fn register(
         volume: &VolumeHandle,
         on_event: impl Fn(DeviceEvent) + Send + Sync + 'static,
     ) -> Result<Self, WinError> {
         let callback: *mut Callback = Box::into_raw(Box::new(Box::new(on_event)));
+        let Some(register) = api().register else {
+            return Ok(Self {
+                handle: core::ptr::null_mut(),
+                callback,
+                registered: false,
+            });
+        };
         let mut filter = CM_NOTIFY_FILTER {
             cbSize: size_of::<CM_NOTIFY_FILTER>() as u32,
             FilterType: CM_NOTIFY_FILTER_TYPE_DEVICEHANDLE,
@@ -76,7 +144,7 @@ impl DeviceNotification {
         // live volume handle, `callback` stays valid until the registration
         // is unregistered (see `Drop`), and `handle` is a live out-param.
         let cr = unsafe {
-            CM_Register_Notification(
+            register(
                 &filter,
                 callback as *const c_void,
                 Some(on_notify),
@@ -94,7 +162,11 @@ impl DeviceNotification {
                 context: "CM_Register_Notification",
             });
         }
-        Ok(Self { handle, callback })
+        Ok(Self {
+            handle,
+            callback,
+            registered: true,
+        })
     }
 }
 
@@ -104,7 +176,11 @@ impl Drop for DeviceNotification {
         // unregistered exactly once, here. The call returns only once no
         // callback for it is running, so the box is freed after its last use.
         unsafe {
-            CM_Unregister_Notification(self.handle);
+            if self.registered
+                && let Some(unregister) = api().unregister
+            {
+                unregister(self.handle);
+            }
             drop(Box::from_raw(self.callback));
         }
     }

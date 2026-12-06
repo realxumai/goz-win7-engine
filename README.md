@@ -19,7 +19,7 @@ goz indexes every filename on your fixed NTFS volumes and answers substring quer
 
 ## Requirements
 
-- Windows 10 / 11 (reads the NTFS MFT and USN journal; NTFS volumes only)
+- Windows 10 / 11 (reads the NTFS MFT and USN journal; NTFS volumes only). The `win7` branch also targets Windows 7 SP1 x64.
 - Rust 1.94 or newer, only if you build from source
 
 ## Install

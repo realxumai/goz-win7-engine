@@ -1,0 +1,34 @@
+# Win8+/Win10-only imports forbidden in Win7 target artifacts.
+# One symbol per line: bare function name (any DLL) or dll!func.
+# Seeded from PLAN section 1; updated with P0 audit findings (2026-12-06).
+
+# --- seed: PLAN section 1 (confirmed by P0) ---
+GetDpiForWindow
+GetSystemMetricsForDpi
+SystemParametersInfoForDpi
+AdjustWindowRectExForDpi
+GetSystemTimePreciseAsFileTime
+
+# --- P0 additions: confirmed missing from Win7 SP1 system DLL exports ---
+# cfgmgr32 (Win8+ PnP notification) -> gozd.exe fails to load with 0xC0000139
+CM_Register_Notification
+CM_Unregister_Notification
+# uxtheme (Win10 1607+) -> goz-gui
+OpenThemeDataForDpi
+# imported from api-ms-win-shcore-scaling-l1-1-1.dll (Win8.1+) -> goz-gui
+GetDpiForMonitor
+
+# DLL-level gap (not a function rule): combase.dll does not exist on Win7.
+# goz-gui imports CoTaskMemAlloc/CoTaskMemFree/CoCreateFreeThreadedMarshaler
+# from combase.dll; those symbols exist in Win7's ole32.dll instead.
+# P1 gate: add a "required DLL exists on target" check.
+# comctl32 GetWindowSubclass / LoadIconWithScaleDown are v6-only: System32 has v5,
+# v6 loads via side-by-side on Win7, so they are NOT listed (recheck in P6).
+
+# --- Win8+ primitives to watch (not yet confirmed in artifacts) ---
+ProcessPrng
+CreateFile2
+WaitOnAddress
+WakeByAddressSingle
+WakeByAddressAll
+SetThreadDescription

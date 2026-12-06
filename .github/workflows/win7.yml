@@ -1,0 +1,49 @@
+name: win7
+
+# Windows 7 port: host tests + the Tier-3 `x86_64-win7-windows-msvc` build
+# (Tier-3 has no prebuilt std, hence -Z build-std) + the PE import gate.
+on:
+  push:
+    branches: [win7]
+  pull_request:
+    branches: [win7]
+
+concurrency:
+  group: win7-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  win7:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2026-12-04
+          components: rust-src, rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: host tests
+        run: cargo test --locked --workspace
+
+      - name: win7 build (build-std)
+        run: >
+          cargo build --locked --release
+          --target x86_64-win7-windows-msvc
+          -Z build-std=std,panic_abort
+          --workspace
+
+      # Parses the PE import and delay-load tables against the forbidden
+      # list; any Win8+/Win10-only symbol fails the job.
+      - name: import gate (goz.exe)
+        run: >
+          cargo run --quiet --manifest-path tools/win7-import-gate/Cargo.toml --
+          target/x86_64-win7-windows-msvc/release/goz.exe
+          --check tools/win7-import-gate/win7-forbidden-imports.txt
+      - name: import gate (gozd.exe)
+        run: >
+          cargo run --quiet --manifest-path tools/win7-import-gate/Cargo.toml --
+          target/x86_64-win7-windows-msvc/release/gozd.exe
+          --check tools/win7-import-gate/win7-forbidden-imports.txt
