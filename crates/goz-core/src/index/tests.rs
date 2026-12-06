@@ -411,6 +411,53 @@ fn insert_layout_builds_every_path_from_the_roots_record_and_hard_links() {
     assert_eq!(idx.entry(idx.head_of(frn(100)).unwrap()).size(), Some(4096));
 }
 
+/// A build whose FILE_LAYOUT pass stopped leaves sizes and dates unknown, and
+/// this list is what the daemon's backfill stats. Each FRN appears once
+/// (hard links share it), the synthetic roots are left out, and an entry
+/// drops out as soon as its stat lands.
+#[test]
+fn unresolved_stat_frns_names_each_real_frn_once_until_statted() {
+    let dir = frn(10);
+    let file = frn(100);
+    let mut idx = index_from_enum(&[
+        create(dir, root_frn(), "docs", true),
+        create(file, frn(11), "a.txt", false),
+        create(file, dir, "b.txt", false),
+    ]);
+    let mut got = idx.unresolved_stat_frns();
+    got.sort_unstable();
+    assert_eq!(
+        got,
+        [dir, file],
+        "hard links share one FRN; roots are left out"
+    );
+
+    idx.set_stat_info(
+        file,
+        &StatInfo {
+            size: 10,
+            mtime: 1,
+            ctime: 2,
+            atime: 3,
+            attributes: 0,
+        },
+    );
+    assert_eq!(idx.unresolved_stat_frns(), [dir], "the file is settled");
+
+    // A folder's own size is its files' total, so its date alone settles it.
+    idx.set_stat_info(
+        dir,
+        &StatInfo {
+            size: 0,
+            mtime: 4,
+            ctime: 5,
+            atime: 6,
+            attributes: FILE_ATTRIBUTE_DIRECTORY,
+        },
+    );
+    assert!(idx.unresolved_stat_frns().is_empty());
+}
+
 #[test]
 fn enrich_builds_hard_link_chain_findable_under_every_name() {
     // Two dirs and a file that FILE_LAYOUT reports as hard-linked under both.

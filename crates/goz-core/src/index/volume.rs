@@ -39,6 +39,7 @@ use crate::usn::{ParsedUsnRecord, UsnOp, ops_for};
 use hashbrown::HashTable;
 #[cfg(test)]
 use rustc_hash::FxHashMap;
+use rustc_hash::FxHashSet;
 use smallvec::SmallVec;
 
 /// NTFS reserves MFT record 5 for the volume root directory.
@@ -1056,6 +1057,32 @@ impl VolumeIndex {
     /// Every live entry index (includes root, lost+found, placeholders).
     pub fn live_entries(&self) -> impl Iterator<Item = EntryIdx> + '_ {
         self.entries.iter_live()
+    }
+
+    /// The FRNs of real entries whose size or date is still unknown, each
+    /// once (hard links share one FRN): what a bootstrap whose FILE_LAYOUT
+    /// pass stopped leaves for a backfill to stat. A folder needs only its
+    /// date; its size is its files' total. Synthetic entries (the roots and
+    /// placeholders) name no filesystem object and are left out.
+    pub fn unresolved_stat_frns(&self) -> Vec<Frn> {
+        let mut seen: FxHashSet<Frn> = FxHashSet::default();
+        let mut frns = Vec::new();
+        for idx in self.entries.iter_live() {
+            if self.is_synthetic(idx) {
+                continue;
+            }
+            let is_dir = self.entries.flags(idx).contains(EntryFlags::DIR);
+            let has_size = is_dir || self.entries.size(idx) != SIZE_UNKNOWN;
+            let has_date = self.entries.mtime(idx) != MTIME_UNKNOWN;
+            if has_size && has_date {
+                continue;
+            }
+            let frn = self.entries.frn(idx);
+            if seen.insert(frn) {
+                frns.push(frn);
+            }
+        }
+        frns
     }
 
     /// `true` for the root, lost+found, and any placeholder/orphan entry: the

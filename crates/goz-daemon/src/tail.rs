@@ -63,6 +63,9 @@ const REASON_MASK: u32 = USN_REASON_FILE_CREATE
 const READ_BUFFER_BYTES: usize = 512 * 1024;
 /// Poll interval when the journal is caught up.
 const IDLE_POLL: Duration = Duration::from_millis(50);
+/// FRNs statted per batch by the metadata backfill: bounded so one batch's
+/// opens cannot hold the write lock (or spare memory) for long.
+const BACKFILL_BATCH: usize = 1024;
 
 /// How long journal reads may keep failing before the volume stops claiming to
 /// be `Live`. One failure is not news (a drive spinning up answers
@@ -940,6 +943,122 @@ fn enrich_stats(
     index.note_changed();
 }
 
+/// What one metadata backfill did.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Backfilled {
+    /// FRNs the index lacked a size or date for.
+    wanted: usize,
+    /// FRNs the stat filled.
+    filled: usize,
+    /// FRNs the stat answered nothing for (gone, or locked).
+    missing: usize,
+}
+
+/// Fills the sizes and dates a stopped FILE_LAYOUT pass left unread. The ENUM
+/// fallback names files without them, and only a stat can supply them; nothing
+/// else would ever clear the volume's `metadata_pending`, so every consumer
+/// (the GUI's status line included) would claim "reading sizes and dates"
+/// forever. The pass runs on the tail thread right after a build or rebuild,
+/// beats the pulse between files, and clears the flag once it finishes even if
+/// some files could not be opened: an unopenable file has no size to read, and
+/// leaving the status pending forever is worse than showing it unknown.
+fn backfill_stats(
+    state: &VolumeState,
+    handle: &VolumeHandle,
+    stop: &AtomicBool,
+    pulse: &TailPulse,
+) {
+    if !*state.metadata_pending.read() {
+        return;
+    }
+    let started = Instant::now();
+    let outcome = backfill_stats_with(state, stop, pulse, |frn| match stat_file(handle, frn.0) {
+        Ok(Some(s)) => Some(StatInfo {
+            size: s.size,
+            mtime: s.mtime_ft,
+            ctime: s.ctime_ft,
+            atime: s.atime_ft,
+            attributes: s.attributes,
+        }),
+        Ok(None) => None, // gone or locked: nothing to read
+        Err(e) => {
+            tracing::debug!(volume = %state.mount_prefix(), frn = frn.0, error = %e, "backfill stat failed");
+            None
+        }
+    });
+    if let Some(done) = outcome
+        && done.wanted > 0
+    {
+        tracing::info!(
+            volume = %state.mount_prefix(),
+            wanted = done.wanted,
+            filled = done.filled,
+            missing = done.missing,
+            secs = started.elapsed().as_secs_f64(),
+            "filled sizes and dates the FILE_LAYOUT pass could not read"
+        );
+    }
+}
+
+/// [`backfill_stats`] with the stat injected, so the bookkeeping (lock
+/// discipline, flag, folder sums, publication) is testable without a volume.
+/// `None` when `stop` interrupted the pass: the flag stays set, and the next
+/// tail's build starts the backfill over rather than serving unknown values as
+/// settled.
+fn backfill_stats_with(
+    state: &VolumeState,
+    stop: &AtomicBool,
+    pulse: &TailPulse,
+    mut stat: impl FnMut(Frn) -> Option<StatInfo>,
+) -> Option<Backfilled> {
+    if !*state.metadata_pending.read() {
+        return Some(Backfilled::default());
+    }
+    // One snapshot: an unopenable FRN stays unknown in the index, so a
+    // "collect again" loop would never end.
+    let frns = state.index.read().unresolved_stat_frns();
+    let wanted = frns.len();
+    let mut filled = 0;
+    for chunk in frns.chunks(BACKFILL_BATCH) {
+        if stop.load(Ordering::Relaxed) {
+            return None;
+        }
+        let mut stats: Vec<(Frn, StatInfo)> = Vec::with_capacity(chunk.len());
+        for &frn in chunk {
+            if stop.load(Ordering::Relaxed) {
+                return None;
+            }
+            // Per-file liveness stamp: a large volume's pass is minutes of
+            // blocking opens, which must not read as a wedged tail.
+            pulse.beat();
+            if let Some(s) = stat(frn) {
+                stats.push((frn, s));
+            }
+        }
+        filled += stats.len();
+        if !stats.is_empty() {
+            let mut index = state.write_index();
+            for (frn, stat) in stats {
+                index.set_stat_info(frn, &stat);
+            }
+            index.note_changed();
+        }
+    }
+    *state.metadata_pending.write() = false;
+    // Folder totals were skipped while sizes were unknown; now that every
+    // readable size is in, sum them (and tell watchers) as a complete build
+    // would have.
+    crate::folder_sizes::sync(state);
+    // The cleared flag is state of its own: wake watchers even when no stat
+    // landed (every file gone or locked).
+    state.publish(state.index.read().generation());
+    Some(Backfilled {
+        wanted,
+        filled,
+        missing: wanted - filled,
+    })
+}
+
 /// Rescan with a storm guard: rebuilds the index, capping consecutive attempts
 /// so a persistently broken journal cannot loop forever. Returns the fresh
 /// cursor to resume from, or `None` to stop the tail (rebuild failed, the volume
@@ -1029,6 +1148,7 @@ fn first_build(
             return rescan(state, handle, pulse, RescanReason::NoCursor, stop);
         }
     }
+    backfill_stats(state, handle, stop, pulse);
     cursor
 }
 
@@ -1105,6 +1225,7 @@ fn rescan(
             "rescan rebuilt index but no journal is available; live updates paused"
         ),
     }
+    backfill_stats(state, handle, stop, pulse);
     cursor
 }
 
@@ -1226,22 +1347,38 @@ fn mark_failed(state: &VolumeState, reason: RescanReason, detail: &str) {
 #[cfg(test)]
 mod tests {
     use super::{
-        DEGRADE_AFTER, ESCALATE_AFTER, JOURNAL_WAIT_MAX, REASON_MASK, RETRY_BACKOFF_MAX,
-        RETRY_BACKOFF_MIN, apply_link_walks, in_batch_order, install, wait_for_journal,
-        walk_each_once,
+        Backfilled, DEGRADE_AFTER, ESCALATE_AFTER, JOURNAL_WAIT_MAX, REASON_MASK,
+        RETRY_BACKOFF_MAX, RETRY_BACKOFF_MIN, apply_link_walks, backfill_stats_with,
+        in_batch_order, install, wait_for_journal, walk_each_once,
     };
     use crate::bootstrap::{BuiltIndex, JournalSetup};
     use crate::pulse::TailPulse;
     use crate::volume_state::{ScopeCache, VolumeState};
-    use goz_core::index::{FrnMap, NTFS_ROOT_FRN, VolumeIndex};
+    use goz_core::index::{FrnMap, NTFS_ROOT_FRN, StatInfo, VolumeIndex};
     use goz_core::types::Frn;
     use goz_core::types::VolumePhase;
     use goz_core::usn::ops_for;
-    use goz_core::usn::record::ParsedUsnRecord;
+    use goz_core::usn::record::{
+        FILE_ATTRIBUTE_DIRECTORY, ParsedUsnRecord, USN_REASON_FILE_CREATE,
+    };
     use parking_lot::{Mutex, RwLock};
     use std::ops::ControlFlow;
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::time::Duration;
+
+    fn create_record(frn: Frn, parent: Frn, name: &str, is_dir: bool) -> ParsedUsnRecord {
+        ParsedUsnRecord {
+            major_version: 2,
+            frn,
+            parent_frn: parent,
+            usn: 0,
+            timestamp_ft: 0,
+            reason: USN_REASON_FILE_CREATE,
+            attributes: if is_dir { FILE_ATTRIBUTE_DIRECTORY } else { 0 },
+            name: name.as_bytes().to_vec(),
+            name_lossy: false,
+        }
+    }
 
     fn record_with(reason: u32) -> ParsedUsnRecord {
         ParsedUsnRecord {
@@ -1591,6 +1728,105 @@ mod tests {
         install(&state, built(true), JournalSetup::Refused);
         assert!(*state.metadata_pending.read());
         assert_eq!(*state.journal_max_bytes.read(), None);
+    }
+
+    /// The FILE_LAYOUT pass stops on Windows 7 (the ioctl is unsupported), so the
+    /// ENUM fallback leaves every size and date unknown while the volume reports
+    /// `metadata_pending`; nothing used to clear it, and the GUI's "reading sizes
+    /// and dates" stayed up forever. The backfill now stats the unknowns, fills
+    /// them, clears the flag and sums the folders.
+    #[test]
+    fn a_metadata_backfill_fills_unknown_stats_and_clears_pending() {
+        let state = volume(VolumePhase::Live);
+        *state.metadata_pending.write() = true;
+        let file = Frn(100 | (1 << 48));
+        state
+            .index
+            .write()
+            .insert_enum(&create_record(file, NTFS_ROOT_FRN, "a.txt", false));
+        let stop = AtomicBool::new(false);
+        let pulse = TailPulse::new();
+
+        let done = backfill_stats_with(&state, &stop, &pulse, |frn| {
+            (frn == file).then_some(StatInfo {
+                size: 1234,
+                mtime: 9,
+                ctime: 8,
+                atime: 7,
+                attributes: 0x20,
+            })
+        })
+        .expect("not stopped");
+
+        assert_eq!(
+            done,
+            Backfilled {
+                wanted: 1,
+                filled: 1,
+                missing: 0
+            }
+        );
+        assert!(
+            !*state.metadata_pending.read(),
+            "the pending status must clear once the pass finishes"
+        );
+        let index = state.index.read();
+        let view = index.entry(index.head_of(file).expect("indexed"));
+        assert_eq!((view.size(), view.mtime()), (Some(1234), Some(9)));
+        assert!(
+            index.folder_sizes(),
+            "folder totals are summed once the sizes are read"
+        );
+    }
+
+    /// A file that cannot be opened (deleted, or locked during the pass) keeps
+    /// its unknown values, but it must not keep the whole volume pending: the
+    /// status would then be stuck for good, the very bug this pass fixes.
+    #[test]
+    fn a_metadata_backfill_clears_pending_when_files_cannot_be_opened() {
+        let state = volume(VolumePhase::Live);
+        *state.metadata_pending.write() = true;
+        let file = Frn(101 | (1 << 48));
+        state
+            .index
+            .write()
+            .insert_enum(&create_record(file, NTFS_ROOT_FRN, "gone.txt", false));
+        let stop = AtomicBool::new(false);
+        let pulse = TailPulse::new();
+
+        let done = backfill_stats_with(&state, &stop, &pulse, |_| None).expect("not stopped");
+
+        assert_eq!(
+            done,
+            Backfilled {
+                wanted: 1,
+                filled: 0,
+                missing: 1
+            }
+        );
+        assert!(!*state.metadata_pending.read());
+        let index = state.index.read();
+        let view = index.entry(index.head_of(file).expect("indexed"));
+        assert_eq!(view.size(), None);
+    }
+
+    /// An aborted pass leaves the flag set: the next tail's build starts the
+    /// backfill over rather than serving unknown values as settled.
+    #[test]
+    fn a_backfill_aborted_by_stop_leaves_pending() {
+        let state = volume(VolumePhase::Live);
+        *state.metadata_pending.write() = true;
+        state.index.write().insert_enum(&create_record(
+            Frn(102 | (1 << 48)),
+            NTFS_ROOT_FRN,
+            "later.txt",
+            false,
+        ));
+        let stop = AtomicBool::new(true);
+        let pulse = TailPulse::new();
+
+        assert!(backfill_stats_with(&state, &stop, &pulse, |_| None).is_none());
+        assert!(*state.metadata_pending.read());
     }
 
     /// A rebuilt index keeps the volume's generation rising and tells
