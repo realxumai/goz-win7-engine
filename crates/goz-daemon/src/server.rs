@@ -1103,8 +1103,8 @@ fn set_config(
     if !admin {
         return Response::Error {
             code: ProtoError::Unsupported,
-            message: "needs administrator: changing gozd's index options needs an elevated \
-                      administrator's token (run goz --config set from an elevated prompt)"
+            message: "needs administrator: changing goz-win7d's index options needs an elevated \
+                      administrator's token (run goz-win7 --config set from an elevated prompt)"
                 .into(),
         };
     }
@@ -1164,7 +1164,7 @@ fn log_query(
 ) {
     let ms = |d: Duration| (d.as_secs_f64() * 100_000.0).round() / 100.0;
     tracing::debug!(
-        target: "gozd::query",
+        target: "goz-win7d::query",
         query_len = shape.query_len,
         scoped = shape.scoped,
         sort = ?shape.sort,
@@ -1227,7 +1227,7 @@ fn hello(volumes: &VolumeSet, proto_min: u16, proto_max: u16) -> Response {
     }
     Response::Hello {
         proto: PROTO_VERSION,
-        server: concat!("gozd ", env!("CARGO_PKG_VERSION")).to_string(),
+        server: concat!("goz-win7d ", env!("CARGO_PKG_VERSION")).to_string(),
         ready: all_volumes_live(volumes),
         features: features(volumes),
     }
@@ -2104,7 +2104,7 @@ mod tests {
         use tokio::io::AsyncWriteExt;
         use tokio::net::windows::named_pipe::{ClientOptions, ServerOptions};
         for asks in [false, true] {
-            let name = format!(r"\\.\pipe\goz-test-{}-{asks}", std::process::id());
+            let name = format!(r"\\.\pipe\goz-win7-test-{}-{asks}", std::process::id());
             let mut server = ServerOptions::new()
                 .first_pipe_instance(true)
                 .create(&name)
@@ -2243,7 +2243,7 @@ mod tests {
         tokio::net::windows::named_pipe::NamedPipeClient,
     ) {
         use tokio::net::windows::named_pipe::{ClientOptions, ServerOptions};
-        let name = format!(r"\\.\pipe\goz-test-{test}-{}", std::process::id());
+        let name = format!(r"\\.\pipe\goz-win7-test-{test}-{}", std::process::id());
         let server = ServerOptions::new()
             .first_pipe_instance(true)
             .create(&name)

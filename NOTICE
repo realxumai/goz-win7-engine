@@ -1,0 +1,19 @@
+goz-win7
+========
+
+This repository is a fork of goz (https://github.com/mustafaahci/goz),
+Copyright (c) 2026 Mustafa Ahci, licensed under the MIT License. The
+original MIT license text is kept in LICENSE.
+
+Changes in this fork include: the Windows 7 SP1 x64 port (Tier-3 Rust
+target, build-std, static CRT), run-time loading of CM_* device
+notification entry points, and the goz-win7 renaming: the service is
+goz-win7, the pipe is \\.\pipe\goz-win7-v1, the daemon is goz-win7d.exe
+and the CLI is goz-win7.exe.
+
+This fork is not affiliated with or endorsed by the upstream author.
+Modifications Copyright (c) 2026 goz-win7 contributors.
+
+Third-party license notices for the binaries built from this tree are
+reproduced in the goz-gui repository's THIRD_PARTY_LICENSES.txt and in
+the portable release zip.

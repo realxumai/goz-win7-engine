@@ -93,7 +93,7 @@ pub(crate) fn run_console() -> Result<()> {
         .init();
 
     if !goz_winfs::is_elevated() {
-        tracing::warn!("gozd is not elevated; raw volume access will likely fail");
+        tracing::warn!("goz-win7d is not elevated; raw volume access will likely fail");
     }
 
     let engine = start_engine()?;

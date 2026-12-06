@@ -59,21 +59,21 @@ impl Exit {
         match self {
             Exit::Success => "Success",
             Exit::BadParam => {
-                "A switch is missing its parameter or got one goz cannot use, \
+                "A switch is missing its parameter or got one goz-win7 cannot use, \
                  an argument is not valid Unicode, or the search text is malformed \
-                 or gozd refused it"
+                 or goz-win7d refused it"
             }
             Exit::WriteFailed => {
                 "The export file could not be created, or writing the output failed"
             }
             Exit::UnknownSwitch => "Unknown switch",
             Exit::Protocol => {
-                "The pipe to gozd could not be opened, or gozd sent a malformed reply \
+                "The pipe to goz-win7d could not be opened, or goz-win7d sent a malformed reply \
                  or none in time"
             }
-            Exit::NotRunning => "gozd is not running",
+            Exit::NotRunning => "goz-win7d is not running",
             Exit::NoResults => "-no-result-error was given and nothing matched",
-            Exit::Untrusted => "The pipe server is not the trusted gozd",
+            Exit::Untrusted => "The pipe server is not the trusted goz-win7d",
         }
     }
 }

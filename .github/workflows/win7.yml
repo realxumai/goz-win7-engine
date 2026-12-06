@@ -37,13 +37,13 @@ jobs:
 
       # Parses the PE import and delay-load tables against the forbidden
       # list; any Win8+/Win10-only symbol fails the job.
-      - name: import gate (goz.exe)
+      - name: import gate (goz-win7.exe)
         run: >
           cargo run --quiet --manifest-path tools/win7-import-gate/Cargo.toml --
-          target/x86_64-win7-windows-msvc/release/goz.exe
+          target/x86_64-win7-windows-msvc/release/goz-win7.exe
           --check tools/win7-import-gate/win7-forbidden-imports.txt
-      - name: import gate (gozd.exe)
+      - name: import gate (goz-win7d.exe)
         run: >
           cargo run --quiet --manifest-path tools/win7-import-gate/Cargo.toml --
-          target/x86_64-win7-windows-msvc/release/gozd.exe
+          target/x86_64-win7-windows-msvc/release/goz-win7d.exe
           --check tools/win7-import-gate/win7-forbidden-imports.txt

@@ -173,8 +173,8 @@ mod tests {
     fn trust_verdict_tracks_the_creating_token() {
         // The daemon's real security attributes, so a pass cannot be an artifact
         // of a permissive default DACL.
-        let security = build_pipe_security().expect("goz pipe SDDL must parse");
-        let name = format!(r"\\.\pipe\goz-trust-test-{}", std::process::id());
+        let security = build_pipe_security().expect("goz-win7 pipe SDDL must parse");
+        let name = format!(r"\\.\pipe\goz-win7-trust-test-{}", std::process::id());
         let wide = to_wide_nul(&name);
 
         // SAFETY: `wide` is a NUL-terminated pipe name and `security` outlives

@@ -26,7 +26,8 @@ impl Scratch {
             .duration_since(UNIX_EPOCH)
             .expect("clock after 1970")
             .as_nanos();
-        let dir = std::env::temp_dir().join(format!("goz-{tag}-{}-{nanos}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("goz-win7-{tag}-{}-{nanos}", std::process::id()));
         std::fs::create_dir(&dir).expect("create scratch folder");
         Self(dir)
     }

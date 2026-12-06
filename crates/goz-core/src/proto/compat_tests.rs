@@ -399,7 +399,7 @@ fn every_new_frame_round_trips() {
     .to_vec();
     let json = rt_response(&Response::Hello {
         proto: PROTO_VERSION,
-        server: "gozd".into(),
+        server: "goz-win7d".into(),
         ready: true,
         features,
     });
@@ -558,7 +558,7 @@ fn an_old_client_reads_a_new_daemon() {
         v060::Request::Hello {
             proto_min: 1,
             proto_max: 1,
-            client: "goz 0.6.0".into(),
+            client: "goz-win7 0.6.0".into(),
         },
     ] {
         let json = serde_json::to_string(&old).unwrap();
@@ -568,7 +568,7 @@ fn an_old_client_reads_a_new_daemon() {
     // What the new daemon sends reads in v0.6.0.
     let hello = serde_json::to_string(&Response::Hello {
         proto: 1,
-        server: "gozd 0.7.0".into(),
+        server: "goz-win7d 0.7.0".into(),
         ready: true,
         features: vec![feature::WATCH.into(), feature::FOLDER_SIZES.into()],
     })
@@ -577,7 +577,7 @@ fn an_old_client_reads_a_new_daemon() {
         serde_json::from_str::<v060::Response>(&hello).expect(&hello),
         v060::Response::Hello {
             proto: 1,
-            server: "gozd 0.7.0".into(),
+            server: "goz-win7d 0.7.0".into(),
             ready: true,
         }
     );
@@ -628,7 +628,7 @@ fn an_old_client_reads_a_new_daemon() {
 fn a_new_client_reads_an_old_daemon() {
     let hello = serde_json::to_string(&v060::Response::Hello {
         proto: 1,
-        server: "gozd 0.6.0".into(),
+        server: "goz-win7d 0.6.0".into(),
         ready: true,
     })
     .unwrap();

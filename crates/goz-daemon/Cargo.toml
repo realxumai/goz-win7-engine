@@ -9,7 +9,7 @@ authors.workspace = true
 publish = false
 
 [[bin]]
-name = "gozd"
+name = "goz-win7d"
 path = "src/main.rs"
 
 [dependencies]

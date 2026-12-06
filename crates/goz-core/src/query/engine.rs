@@ -1103,7 +1103,7 @@ fn name_pool() -> Option<&'static rayon::ThreadPool> {
     static POOL: OnceLock<Option<rayon::ThreadPool>> = OnceLock::new();
     POOL.get_or_init(|| {
         rayon::ThreadPoolBuilder::new()
-            .thread_name(|i| format!("goz-names-{i}"))
+            .thread_name(|i| format!("goz-win7-names-{i}"))
             .build()
             .ok()
     })
@@ -7236,7 +7236,7 @@ mod tests {
     /// `C:\Users\musta\...\gozd\ev\fx` (a temporary folder, shortened
     /// here): Everything names that root by its path, which
     /// `ancestor-name:` reads, so its answers hold for this one alike.
-    const FIXTURE_ROOT: &str = r"C:\Users\musta\scratch\gozd\ev\fx\";
+    const FIXTURE_ROOT: &str = r"C:\Users\musta\scratch\goz-win7d\ev\fx\";
 
     /// [`count_index`]'s tree `w` and a few more of the live fixture's
     /// folders: `words` (`!bang.txt`), `p` and `dia` (an accent each way),

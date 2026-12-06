@@ -134,7 +134,7 @@ mod tests {
     /// the format string surfaces only when the pipe server starts.
     #[test]
     fn goz_sddl_parses() {
-        let security = build_pipe_security().expect("goz pipe SDDL must parse");
+        let security = build_pipe_security().expect("goz-win7 pipe SDDL must parse");
         assert!(!security.attributes_ptr().is_null());
     }
 }

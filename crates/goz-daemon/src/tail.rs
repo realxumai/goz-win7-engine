@@ -151,7 +151,7 @@ pub(crate) fn spawn(state: Arc<VolumeState>, handle: VolumeHandle) -> std::io::R
     // Propagate it so the supervisor retries this one volume rather than
     // panic the whole daemon.
     let join = std::thread::Builder::new()
-        .name(format!("goz-tail-{mount}"))
+        .name(format!("goz-win7-tail-{mount}"))
         .spawn(move || {
             let io = goz_winfs::current_thread_io_handle();
             let usable = io.is_ok();
@@ -637,7 +637,7 @@ pub(crate) fn switch_columns_without_tail(volumes: &crate::volume_state::VolumeS
 }
 
 fn spawn_columns_without_tail(state: Arc<VolumeState>) {
-    let name = format!("goz-columns-{}", state.mount_prefix());
+    let name = format!("goz-win7-columns-{}", state.mount_prefix());
     let spawned = std::thread::Builder::new()
         .name(name)
         .spawn(move || columns_without_tail(&state, crate::config::wanted_columns));

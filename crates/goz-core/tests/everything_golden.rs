@@ -533,7 +533,7 @@ const GOLDEN: &[(&str, Expected)] = &[
 /// Queries of the battery left out, each with why goz answers otherwise.
 const DIFFERENT: &[(&str, &str)] = &[(
     r#"**\a*"#,
-    r#"p\áb.txt is stored decomposed; Everything matches `a*` on the raw code points, goz folds NFC and NFD alike (DESIGN.md §3.4), so the name starts with a composed á until the diacritic folding of step S3"#,
+    r#"p\áb.txt is stored decomposed; Everything matches `a*` on the raw code points, goz-win7 folds NFC and NFD alike (DESIGN.md §3.4), so the name starts with a composed á until the diacritic folding of step S3"#,
 )];
 
 /// Each query left out says why, and is no golden case.

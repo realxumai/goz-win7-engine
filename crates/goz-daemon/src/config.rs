@@ -61,7 +61,12 @@ impl ConfigStore {
 /// `%SystemRoot%\Logs\goz\gozd.ini`, beside the service's log.
 pub(crate) fn default_path() -> Option<PathBuf> {
     let root = std::env::var_os("SystemRoot")?;
-    Some(Path::new(&root).join("Logs").join("goz").join("gozd.ini"))
+    Some(
+        Path::new(&root)
+            .join("Logs")
+            .join("goz-win7")
+            .join("goz-win7d.ini"),
+    )
 }
 
 static STORE: OnceLock<ConfigStore> = OnceLock::new();
@@ -101,8 +106,8 @@ fn parse(text: &str) -> IndexConfig {
 
 fn render(config: &IndexConfig) -> String {
     let mut out = String::from(
-        "; gozd's index options, under Everything 1.5's names. Change them with\r\n\
-         ; `goz --config set key=0|1` from an elevated prompt.\r\n[gozd]\r\n",
+        "; goz-win7d's index options, under Everything 1.5's names. Change them with\r\n\
+         ; `goz-win7 --config set key=0|1` from an elevated prompt.\r\n[goz-win7d]\r\n",
     );
     for key in CONFIG_KEYS {
         let on = config.get(key).unwrap_or(false);
@@ -117,8 +122,8 @@ mod tests {
 
     #[test]
     fn options_round_trip_through_the_file() {
-        let dir = std::env::temp_dir().join(format!("gozd-config-{}", std::process::id()));
-        let path = dir.join("gozd.ini");
+        let dir = std::env::temp_dir().join(format!("goz-win7d-config-{}", std::process::id()));
+        let path = dir.join("goz-win7d.ini");
         let _ = std::fs::remove_dir_all(&dir);
         let store = ConfigStore::load(Some(path.clone()));
         assert_eq!(

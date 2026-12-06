@@ -318,7 +318,7 @@ mod tests {
     /// the pipe and writes, so the connection carries that token, not the
     /// process's.
     fn connected(tag: &str, flags: u32, as_token: Option<&Owned>) -> Connected {
-        let name = format!(r"\\.\pipe\goz-admin-test-{}-{tag}", std::process::id());
+        let name = format!(r"\\.\pipe\goz-win7-admin-test-{}-{tag}", std::process::id());
         let wide = to_wide_nul(&name);
         let sddl = to_wide_nul("D:(A;;GA;;;WD)");
         let mut descriptor: *mut c_void = ptr::null_mut();
@@ -535,7 +535,7 @@ mod tests {
     #[test]
     fn the_config_file_is_admin_write_only() {
         let scratch = Scratch::new("admin-file");
-        let path = scratch.0.join("gozd.ini");
+        let path = scratch.0.join("goz-win7d.ini");
         write_admin_only(&path, b"first\n").expect("write");
         write_admin_only(&path, b"index_attributes=1\n").expect("rewrite");
         assert_eq!(std::fs::read(&path).expect("read"), b"index_attributes=1\n");

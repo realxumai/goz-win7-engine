@@ -32,7 +32,7 @@ use windows_service::service_manager::{ServiceManager, ServiceManagerAccess};
 use crate::{run, server};
 use goz_core::proto::SERVICE_NAME;
 
-const DISPLAY_NAME: &str = "goz file index";
+const DISPLAY_NAME: &str = "goz-win7 file index";
 const DESCRIPTION: &str = "Indexes NTFS volumes (MFT + USN journal) for instant file search.";
 const SERVICE_TYPE: ServiceType = ServiceType::OWN_PROCESS;
 
@@ -52,7 +52,7 @@ const ERROR_SERVICE_ALREADY_RUNNING: i32 = 1056;
 /// resolves to the installed `gozd.exe`, and `run --service` is the argv the
 /// SCM starts it with.
 fn service_info() -> Result<ServiceInfo> {
-    let exe = std::env::current_exe().context("resolving the gozd.exe path")?;
+    let exe = std::env::current_exe().context("resolving the goz-win7d.exe path")?;
     Ok(ServiceInfo {
         name: OsString::from(SERVICE_NAME),
         display_name: OsString::from(DISPLAY_NAME),
@@ -88,13 +88,13 @@ pub(crate) fn install() -> Result<()> {
             // Already installed → open and refresh config (upgrade-safe).
             let service = manager
                 .open_service(SERVICE_NAME, access)
-                .context("opening the existing goz service")?;
+                .context("opening the existing goz-win7 service")?;
             service
                 .change_config(&info)
-                .context("updating the goz service configuration")?;
+                .context("updating the goz-win7 service configuration")?;
             service
         }
-        Err(e) => return Err(e).context("creating the goz service"),
+        Err(e) => return Err(e).context("creating the goz-win7 service"),
     };
 
     // Best-effort description; not worth failing the install over.
@@ -102,8 +102,8 @@ pub(crate) fn install() -> Result<()> {
     // Let the SCM supervise crash recovery: restart on failure with backoff,
     // so a dead daemon self-heals without app involvement or a UAC prompt.
     let _ = set_failure_actions(&service);
-    start_if_stopped(&service).context("starting the goz service")?;
-    println!("goz service installed and started.");
+    start_if_stopped(&service).context("starting the goz-win7 service")?;
+    println!("goz-win7 service installed and started.");
     Ok(())
 }
 
@@ -121,10 +121,10 @@ pub(crate) fn uninstall() -> Result<()> {
         Err(windows_service::Error::Winapi(e))
             if e.raw_os_error() == Some(ERROR_SERVICE_DOES_NOT_EXIST) =>
         {
-            println!("goz service is not installed; nothing to remove.");
+            println!("goz-win7 service is not installed; nothing to remove.");
             return Ok(());
         }
-        Err(e) => return Err(e).context("opening the goz service"),
+        Err(e) => return Err(e).context("opening the goz-win7 service"),
     };
 
     // Stop first so the record is deleted immediately rather than being marked
@@ -136,8 +136,8 @@ pub(crate) fn uninstall() -> Result<()> {
         wait_for_stopped(&service);
     }
 
-    service.delete().context("deleting the goz service")?;
-    println!("goz service stopped and removed.");
+    service.delete().context("deleting the goz-win7 service")?;
+    println!("goz-win7 service stopped and removed.");
     Ok(())
 }
 
@@ -147,17 +147,19 @@ pub(crate) fn status() -> Result<()> {
         .context("opening the service control manager")?;
     match manager.open_service(SERVICE_NAME, ServiceAccess::QUERY_STATUS) {
         Ok(service) => {
-            let status = service.query_status().context("querying the goz service")?;
-            println!("goz service: {:?}", status.current_state);
+            let status = service
+                .query_status()
+                .context("querying the goz-win7 service")?;
+            println!("goz-win7 service: {:?}", status.current_state);
             Ok(())
         }
         Err(windows_service::Error::Winapi(e))
             if e.raw_os_error() == Some(ERROR_SERVICE_DOES_NOT_EXIST) =>
         {
-            println!("goz service: NotInstalled");
+            println!("goz-win7 service: NotInstalled");
             Ok(())
         }
-        Err(e) => Err(e).context("opening the goz service"),
+        Err(e) => Err(e).context("opening the goz-win7 service"),
     }
 }
 
@@ -230,7 +232,7 @@ fn wait_for_stopped(service: &windows_service::service::Service) {
 /// dispatcher. Blocks until the service stops.
 pub(crate) fn run() -> Result<()> {
     service_dispatcher::start(SERVICE_NAME, ffi_service_main)
-        .context("starting the service dispatcher (is gozd being launched by the SCM?)")?;
+        .context("starting the service dispatcher (is goz-win7d being launched by the SCM?)")?;
     Ok(())
 }
 
@@ -240,13 +242,13 @@ windows_service::define_windows_service!(ffi_service_main, service_main);
 /// connects. Errors are logged (no console exists in service mode).
 fn service_main(_args: Vec<OsString>) {
     if let Err(e) = run_service() {
-        tracing::error!(error = %e, "goz service exited with an error");
+        tracing::error!(error = %e, "goz-win7 service exited with an error");
     }
 }
 
 fn run_service() -> Result<()> {
     init_service_tracing();
-    tracing::info!("goz service starting");
+    tracing::info!("goz-win7 service starting");
 
     // Stop signal: SCM control handler → async pipe server. `watch` retains the
     // last value, so a Stop that races ahead of the server is never lost.
@@ -341,7 +343,7 @@ fn run_service() -> Result<()> {
             ))?;
         }
         Err(msg) => {
-            tracing::error!(reason = %msg, "goz service failed to start");
+            tracing::error!(reason = %msg, "goz-win7 service failed to start");
             status_handle
                 .set_service_status(stopped_report(ServiceExitCode::ServiceSpecific(1)))?;
             let _ = engine_thread.join();
@@ -358,7 +360,7 @@ fn run_service() -> Result<()> {
         let _ = status_handle.set_service_status(stop_pending(&checkpoint));
     });
     let exit_code = service_exit_code(engine_thread.join());
-    tracing::info!(?exit_code, "goz service stopped");
+    tracing::info!(?exit_code, "goz-win7 service stopped");
     status_handle.set_service_status(stopped_report(exit_code))?;
     Ok(())
 }
@@ -474,14 +476,16 @@ fn init_service_tracing() {
     let Ok(system_root) = std::env::var("SystemRoot") else {
         return;
     };
-    let dir = std::path::Path::new(&system_root).join("Logs").join("goz");
+    let dir = std::path::Path::new(&system_root)
+        .join("Logs")
+        .join("goz-win7");
     if std::fs::create_dir_all(&dir).is_err() {
         return;
     }
     let Ok(file) = std::fs::OpenOptions::new()
         .create(true)
         .append(true)
-        .open(dir.join("gozd.log"))
+        .open(dir.join("goz-win7d.log"))
     else {
         return;
     };

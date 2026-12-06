@@ -76,9 +76,9 @@ fn main() -> ExitCode {
         Ok(Command::Help(screen)) => print(&help(screen)),
         Ok(Command::Version) => print(&format!("{VERSION_LINE}\n")),
         Err(fatal) => {
-            eprintln!("goz: {}", fatal.message);
+            eprintln!("goz-win7: {}", fatal.message);
             if fatal.exit_code == Exit::UnknownSwitch.code() {
-                eprintln!("goz: run goz --help for every switch");
+                eprintln!("goz-win7: run goz-win7 --help for every switch");
             }
             ExitCode::from(fatal.exit_code)
         }
@@ -102,13 +102,13 @@ fn output_failed(error: &std::io::Error, to: &str) -> ExitCode {
     if error.kind() == std::io::ErrorKind::BrokenPipe {
         return Exit::Success.into();
     }
-    eprintln!("goz: writing {to} failed: {error}");
+    eprintln!("goz-win7: writing {to} failed: {error}");
     Exit::WriteFailed.into()
 }
 
 #[cfg(not(windows))]
 fn execute(_plan: goz_core::escompat::EsPlan) -> ExitCode {
-    eprintln!("goz: this client requires Windows (it talks to the gozd daemon)");
+    eprintln!("goz-win7: this client requires Windows (it talks to the goz-win7d daemon)");
     Exit::NotRunning.into()
 }
 
@@ -159,7 +159,7 @@ mod win {
             Some(path) => match std::fs::File::create(path) {
                 Ok(f) => Some(f),
                 Err(e) => {
-                    eprintln!("goz: cannot create {path}: {e}");
+                    eprintln!("goz-win7: cannot create {path}: {e}");
                     return Err(Exit::WriteFailed.into());
                 }
             },
@@ -179,10 +179,10 @@ mod win {
             }
             Err(ClientError::Untrusted) => {
                 eprintln!(
-                    "goz: the pipe server is not the trusted gozd daemon (owner is not SYSTEM/Administrators)."
+                    "goz-win7: the pipe server is not the trusted goz-win7d daemon (owner is not SYSTEM/Administrators)."
                 );
                 eprintln!(
-                    "goz: refusing to send the query. If this is expected, pass --insecure-no-server-check."
+                    "goz-win7: refusing to send the query. If this is expected, pass --insecure-no-server-check."
                 );
                 return Err(Exit::Untrusted.into());
             }
@@ -217,7 +217,7 @@ mod win {
         let split = match goz_core::query::ContentQuery::new(&query.query, query.match_case) {
             Ok(split) => split,
             Err(e) => {
-                eprintln!("goz: {e}");
+                eprintln!("goz-win7: {e}");
                 return Err(Exit::BadParam.into());
             }
         };
@@ -255,15 +255,19 @@ mod win {
         // A gozd predating the field ignores the ask; 0 would be a lie.
         let Some(size) = results.total_size else {
             eprintln!(
-                "goz: the running gozd does not report total sizes; restart the goz service to run the installed version"
+                "goz-win7: the running goz-win7d does not report total sizes; restart the goz-win7 service to run the installed version"
             );
             return Err(Exit::Protocol.into());
         };
         if results.metadata_pending {
-            eprintln!("goz: warning: some file sizes are not read yet; the total leaves them out");
+            eprintln!(
+                "goz-win7: warning: some file sizes are not read yet; the total leaves them out"
+            );
         }
         if size == u64::MAX {
-            eprintln!("goz: warning: the total is at least {size} bytes, the most goz reports");
+            eprintln!(
+                "goz-win7: warning: the total is at least {size} bytes, the most goz-win7 reports"
+            );
         }
         number_only(&plan, size, export_file).and_then(|code| {
             if no_results {
@@ -276,7 +280,7 @@ mod win {
 
     /// Reports `-no-result-error`'s case, in es's words, and its exit code.
     pub(crate) fn nothing_matched() -> ExitCode {
-        eprintln!("goz: No results found.");
+        eprintln!("goz-win7: No results found.");
         Exit::NoResults.into()
     }
 
@@ -306,7 +310,7 @@ mod win {
             if page.volumes_incomplete && !self.printed {
                 self.printed = true;
                 eprintln!(
-                    "goz: warning: some volumes are still indexing or unavailable; results may be incomplete"
+                    "goz-win7: warning: some volumes are still indexing or unavailable; results may be incomplete"
                 );
             }
         }
@@ -531,18 +535,18 @@ mod win {
                     Ok(())
                 } else {
                     eprintln!(
-                        "goz: {server} does not support {what} (it lists no \"{name}\" feature); \
-                         update gozd"
+                        "goz-win7: {server} does not support {what} (it lists no \"{name}\" feature); \
+                         update goz-win7d"
                     );
                     Err(Exit::Protocol.into())
                 }
             }
             Ok(Response::Error { message, .. }) => {
-                eprintln!("goz: {message}");
+                eprintln!("goz-win7: {message}");
                 Err(Exit::Protocol.into())
             }
             Ok(_) => {
-                eprintln!("goz: unexpected reply to hello");
+                eprintln!("goz-win7: unexpected reply to hello");
                 Err(Exit::Protocol.into())
             }
             Err(error) => Err(request_failed(error)),
@@ -567,16 +571,16 @@ mod win {
                 Ok(super::print(&out))
             }
             Ok(Response::Error { message, .. }) => {
-                eprintln!("goz: {message}");
+                eprintln!("goz-win7: {message}");
                 if message.starts_with("needs administrator") {
                     eprintln!(
-                        "goz: run goz --config set from an elevated prompt (Run as administrator)"
+                        "goz-win7: run goz-win7 --config set from an elevated prompt (Run as administrator)"
                     );
                 }
                 Err(Exit::BadParam.into())
             }
             Ok(_) => {
-                eprintln!("goz: unexpected reply to --config");
+                eprintln!("goz-win7: unexpected reply to --config");
                 Err(Exit::Protocol.into())
             }
             Err(error) => Err(request_failed(error)),
@@ -596,7 +600,7 @@ mod win {
             Some(abs) => abs,
             None => {
                 eprintln!(
-                    "goz: warning: could not resolve '{path}' to an absolute path; scope may not match"
+                    "goz-win7: warning: could not resolve '{path}' to an absolute path; scope may not match"
                 );
                 path.to_owned()
             }
@@ -651,12 +655,12 @@ mod win {
             Ok(Response::Status(s)) => {
                 let code = super::print(&super::status::render(&s));
                 if s.volumes_incomplete {
-                    eprintln!("goz: some volumes are not fully live");
+                    eprintln!("goz-win7: some volumes are not fully live");
                 }
                 Ok(code)
             }
             Ok(_) => {
-                eprintln!("goz: unexpected reply to status");
+                eprintln!("goz-win7: unexpected reply to status");
                 Err(Exit::Protocol.into())
             }
             Err(error) => Err(request_failed(error)),
@@ -675,11 +679,11 @@ mod win {
             Ok(Response::Hello { server, .. }) => Ok(super::print(&format!("{server}\n"))),
             // A daemon that speaks another protocol refuses the Hello.
             Ok(Response::Error { message, .. }) => {
-                eprintln!("goz: {message}");
+                eprintln!("goz-win7: {message}");
                 Err(Exit::Protocol.into())
             }
             Ok(_) => {
-                eprintln!("goz: unexpected reply to hello");
+                eprintln!("goz-win7: unexpected reply to hello");
                 Err(Exit::Protocol.into())
             }
             Err(error) => Err(request_failed(error)),
@@ -690,11 +694,11 @@ mod win {
     pub(crate) fn request_failed(error: ClientError) -> ExitCode {
         match error {
             ClientError::Protocol(m) => {
-                eprintln!("goz: {m}");
+                eprintln!("goz-win7: {m}");
                 Exit::Protocol.into()
             }
             ClientError::Refused(m) => {
-                eprintln!("goz: {m}");
+                eprintln!("goz-win7: {m}");
                 Exit::BadParam.into()
             }
             ClientError::Unreachable => {
@@ -702,7 +706,7 @@ mod win {
                 Exit::NotRunning.into()
             }
             ClientError::Untrusted => {
-                eprintln!("goz: pipe server not trusted");
+                eprintln!("goz-win7: pipe server not trusted");
                 Exit::Untrusted.into()
             }
         }

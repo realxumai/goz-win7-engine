@@ -121,7 +121,7 @@ mod tests {
             persistent_handler("bin").as_deref(),
             Some("{098F2470-BAE0-11CD-B579-08002B30BFEB}")
         );
-        assert_eq!(persistent_handler("goz-no-such-extension"), None);
+        assert_eq!(persistent_handler("goz-win7-no-such-extension"), None);
         assert_eq!(persistent_handler(""), None);
     }
 

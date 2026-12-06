@@ -217,7 +217,7 @@ mod tests {
     fn reply(n: usize) -> Response {
         Response::Hello {
             proto: 1,
-            server: format!("gozd {n}"),
+            server: format!("goz-win7d {n}"),
             ready: true,
             features: Vec::new(),
         }

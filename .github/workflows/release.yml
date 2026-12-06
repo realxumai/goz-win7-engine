@@ -41,22 +41,29 @@ jobs:
       contents: write # required to create the release and upload assets
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2026-12-04
+          components: rust-src
       - uses: Swatinem/rust-cache@v2 # after the toolchain: keyed off the rustc version
 
-      - name: Build release binaries
-        run: cargo build --release
+      - name: Build Win7 release binaries
+        run: >
+          cargo build --locked --release
+          --target x86_64-win7-windows-msvc
+          -Z build-std=std,panic_abort
 
-      # Bundle both binaries with the license and readme into one archive named
-      # after the tag, so the download is self-contained.
+      # Bundle both binaries with the license, notice and readme into one
+      # archive named after the tag, so the download is self-contained.
       - name: Package archive
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Compress-Archive -Force -DestinationPath "dist/goz-${{ github.ref_name }}-windows-x86_64.zip" -Path `
-            target/release/goz.exe, `
-            target/release/gozd.exe, `
+          Compress-Archive -Force -DestinationPath "dist/goz-win7-${{ github.ref_name }}-win7-x64.zip" -Path `
+            target/x86_64-win7-windows-msvc/release/goz-win7.exe, `
+            target/x86_64-win7-windows-msvc/release/goz-win7d.exe, `
             LICENSE, `
+            NOTICE, `
             README.md
 
       - name: Publish release

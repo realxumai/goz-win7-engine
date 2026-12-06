@@ -1124,14 +1124,14 @@ const REFUSED: &[(&str, usize)] = &[
 #[rustfmt::skip]
 #[allow(dead_code)]
 const DIFFERENT: &[(&str, &str)] = &[
-    (r#"case: Foo"#, r#"bare case: and case:1 are goz's whole-query switch (DESIGN.md §3.1); Everything reads bare case: as nothing and case:1 as text"#),
-    (r#"case:1 Foo"#, r#"bare case: and case:1 are goz's whole-query switch (DESIGN.md §3.1); Everything reads bare case: as nothing and case:1 as text"#),
-    (r#"dm:mon \d2\"#, r#"dm:mon: a live Everything reads mon as one month; goz as Monday, as the docs list it (DESIGN.md §3.7)"#),
-    (r#"nopunc:a-b \p\"#, r#"Everything matches an em dash with a hyphen under nopunc:; goz compares them as the characters they are"#),
-    (r#"size:<10 \ext\"#, r#"Everything sums folder sizes, goz does not: a folder matches no size: term (DESIGN.md §2.4 #51)"#),
-    (r#"len:7;10 \len\"#, r#"len:7;10: a live Everything reads only the first value of a length list; goz reads every value, as for size:"#),
-    (r#"dm:mon..wed \d2\"#, r#"dm:mon: a live Everything reads mon as one month; goz as Monday, as the docs list it (DESIGN.md §3.7)"#),
-    (r#"dm:>=mon \d2\"#, r#"dm:mon: a live Everything reads mon as one month; goz as Monday, as the docs list it (DESIGN.md §3.7)"#),
+    (r#"case: Foo"#, r#"bare case: and case:1 are goz-win7's whole-query switch (DESIGN.md §3.1); Everything reads bare case: as nothing and case:1 as text"#),
+    (r#"case:1 Foo"#, r#"bare case: and case:1 are goz-win7's whole-query switch (DESIGN.md §3.1); Everything reads bare case: as nothing and case:1 as text"#),
+    (r#"dm:mon \d2\"#, r#"dm:mon: a live Everything reads mon as one month; goz-win7 as Monday, as the docs list it (DESIGN.md §3.7)"#),
+    (r#"nopunc:a-b \p\"#, r#"Everything matches an em dash with a hyphen under nopunc:; goz-win7 compares them as the characters they are"#),
+    (r#"size:<10 \ext\"#, r#"Everything sums folder sizes, goz-win7 does not: a folder matches no size: term (DESIGN.md §2.4 #51)"#),
+    (r#"len:7;10 \len\"#, r#"len:7;10: a live Everything reads only the first value of a length list; goz-win7 reads every value, as for size:"#),
+    (r#"dm:mon..wed \d2\"#, r#"dm:mon: a live Everything reads mon as one month; goz-win7 as Monday, as the docs list it (DESIGN.md §3.7)"#),
+    (r#"dm:>=mon \d2\"#, r#"dm:mon: a live Everything reads mon as one month; goz-win7 as Monday, as the docs list it (DESIGN.md §3.7)"#),
 ];
 
 /// Everything's answers to `regex:` and to accents (batteries 1-3, DESIGN.md
@@ -1300,13 +1300,13 @@ const ACCENTS_AND_REGEX: &[(&str, &[&str], &str, &[&str])] = &[
 #[rustfmt::skip]
 #[allow(dead_code)]
 const ACCENTS_AND_REGEX_DIFFERENT: &[(&str, &str, &str)] = &[
-    (r#"L1:172"#, r#"diacritics:cafe"#, r#"Everything compares raw code points under diacritics:, so the decomposed name holds cafe; goz folds NFC and NFD alike (DESIGN.md §3.4)"#),
-    (r#"L1:173"#, r#"diacritics:café"#, r#"Everything compares raw code points under diacritics:, so the decomposed name lacks é; goz folds NFC and NFD alike (DESIGN.md §3.4)"#),
-    (r#"L1:174"#, r#"diac:café"#, r#"Everything compares raw code points under diacritics:, so the decomposed name lacks é; goz folds NFC and NFD alike (DESIGN.md §3.4)"#),
-    (r#"L1:219"#, r#"case:café"#, r#"case: in goz compares the name as stored, accents included; Everything's case: still ignores accents (DESIGN.md §3.5)"#),
-    (r#"L1:221"#, r#"case:cafe"#, r#"case: in goz compares the name as stored, accents included; Everything's case: still ignores accents (DESIGN.md §3.5)"#),
-    (r#"L1:222"#, r#"case:CAFE"#, r#"case: in goz compares the name as stored, accents included; Everything's case: still ignores accents (DESIGN.md §3.5)"#),
+    (r#"L1:172"#, r#"diacritics:cafe"#, r#"Everything compares raw code points under diacritics:, so the decomposed name holds cafe; goz-win7 folds NFC and NFD alike (DESIGN.md §3.4)"#),
+    (r#"L1:173"#, r#"diacritics:café"#, r#"Everything compares raw code points under diacritics:, so the decomposed name lacks é; goz-win7 folds NFC and NFD alike (DESIGN.md §3.4)"#),
+    (r#"L1:174"#, r#"diac:café"#, r#"Everything compares raw code points under diacritics:, so the decomposed name lacks é; goz-win7 folds NFC and NFD alike (DESIGN.md §3.4)"#),
+    (r#"L1:219"#, r#"case:café"#, r#"case: in goz-win7 compares the name as stored, accents included; Everything's case: still ignores accents (DESIGN.md §3.5)"#),
+    (r#"L1:221"#, r#"case:cafe"#, r#"case: in goz-win7 compares the name as stored, accents included; Everything's case: still ignores accents (DESIGN.md §3.5)"#),
+    (r#"L1:222"#, r#"case:CAFE"#, r#"case: in goz-win7 compares the name as stored, accents included; Everything's case: still ignores accents (DESIGN.md §3.5)"#),
     (r#"L1:427"#, r#"regex:(a|b) \ext\"#, r#"the fixture's ext folder gained xexe.dat after battery 1 ran"#),
-    (r#"L1:428"#, r#"regex:\d{3}"#, r#"Everything lists its folder index's root by its full path, which holds digits; goz's root is the volume's"#),
-    (r#"L3:21"#, r#"ŀa"#, r#"Everything lists its folder index's root by its full path, which holds la; goz's root is the volume's"#),
+    (r#"L1:428"#, r#"regex:\d{3}"#, r#"Everything lists its folder index's root by its full path, which holds digits; goz-win7's root is the volume's"#),
+    (r#"L3:21"#, r#"ŀa"#, r#"Everything lists its folder index's root by its full path, which holds la; goz-win7's root is the volume's"#),
 ];

@@ -77,7 +77,7 @@ impl Watchers {
     pub(crate) fn claim(self: &Arc<Self>, process: Option<u32>) -> Result<WatchSlot, String> {
         let Ok(slot) = Arc::clone(&self.slots).try_acquire_owned() else {
             return Err(format!(
-                "gozd holds {PER_DAEMON} watches, the most it holds; close one and watch again"
+                "goz-win7d holds {PER_DAEMON} watches, the most it holds; close one and watch again"
             ));
         };
         if let Some(pid) = process {

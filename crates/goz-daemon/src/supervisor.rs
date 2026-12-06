@@ -398,7 +398,7 @@ impl Supervisor {
         let thread_signals = signals.clone();
         let (io_tx, io_rx) = std::sync::mpsc::sync_channel(1);
         match std::thread::Builder::new()
-            .name("goz-volume-supervisor".into())
+            .name("goz-win7-volume-supervisor".into())
             .spawn(move || {
                 // Same per-thread duplication the tails perform, and for the
                 // same reason: shutdown may need to cancel this thread's own
@@ -679,7 +679,7 @@ impl Fleet {
                 let (tx, rx) = mpsc::sync_channel(1);
                 let taken = Instant::now();
                 let spawned = std::thread::Builder::new()
-                    .name("goz-volume-listing".into())
+                    .name("goz-win7-volume-listing".into())
                     .spawn(move || {
                         let _ = tx.send(goz_winfs::enumerate_volumes());
                     });
@@ -761,7 +761,7 @@ fn retire(notifications: Vec<DeviceNotification>) {
         return;
     }
     let _ = std::thread::Builder::new()
-        .name("goz-unregister".into())
+        .name("goz-win7-unregister".into())
         .spawn(move || drop(notifications));
 }
 
@@ -1162,7 +1162,7 @@ impl Supervised {
         // poll or fails the send and cleans up itself.
         let (result_tx, result_rx) = mpsc::sync_channel(0);
         let spawned = std::thread::Builder::new()
-            .name(format!("goz-start-{}", self.state.mount_prefix()))
+            .name(format!("goz-win7-start-{}", self.state.mount_prefix()))
             .spawn(move || {
                 // Duplicated ON the worker (the pseudo-handle is per-thread)
                 // so the supervisor can cancel an open a sick device pends.

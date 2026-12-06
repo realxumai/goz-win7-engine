@@ -157,8 +157,8 @@ pub enum QueryError {
     /// A `func:` goz does not know, carried with its colon. Searching it as text
     /// would match nothing, since no name contains `:`.
     #[error(
-        "unknown search function or modifier '{0}'; goz supports ext:, extension:, size:, dm:, \
-         dc:, da:, rc:, attrib:, content: (searched by the goz client), len:, parent:, \
+        "unknown search function or modifier '{0}'; goz-win7 supports ext:, extension:, size:, dm:, \
+         dc:, da:, rc:, attrib:, content: (searched by the goz-win7 client), len:, parent:, \
          ancestor:, name:, stem:, full-path:, location:, parent-name:, \
          parent-count:, child-count:, child-file-count:, child-folder-count:, empty:, child:, \
          descendant:, sibling:, parent-child:, parent-sibling:, ancestor-child:, \
@@ -202,7 +202,7 @@ pub enum QueryError {
     /// More `content:` terms than the goz client splits one query for
     /// (each doubles the queries it asks gozd), with the query's count.
     #[error(
-        "the query has {0} content: terms; goz searches at most {max} in one query",
+        "the query has {0} content: terms; goz-win7 searches at most {max} in one query",
         max = super::content::MAX_CONTENT_TERMS
     )]
     TooManyContentTerms(usize),
@@ -652,7 +652,7 @@ impl<'t> Parser<'t, '_> {
         if self.content.is_none() {
             return Err(QueryError::Unsupported {
                 what: what.to_string(),
-                why: "gozd answers from its index and never reads a file; the goz CLI \
+                why: "goz-win7d answers from its index and never reads a file; the goz-win7 CLI \
                       searches content itself, under your own account",
             });
         }
@@ -767,7 +767,7 @@ impl<'t> Parser<'t, '_> {
                 what: format!("the substitution {name}"),
                 why: "Everything replaces it with a value of each entry it tests (its own \
                       $stem:, $name: ..., or a regex: capture, $1:), so the term differs \
-                      from entry to entry, which is no rewrite of the query; goz runs one \
+                      from entry to entry, which is no rewrite of the query; goz-win7 runs one \
                       term over every entry",
             });
         }

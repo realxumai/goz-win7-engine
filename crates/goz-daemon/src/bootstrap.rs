@@ -94,7 +94,7 @@ pub(crate) fn scan_all() -> Result<Vec<BootstrappedVolume>> {
                     .first()
                     .map_or(vol.guid_path.as_str(), String::as_str);
                 std::thread::Builder::new()
-                    .name(format!("goz-bootstrap-{label}"))
+                    .name(format!("goz-win7-bootstrap-{label}"))
                     .spawn_scoped(s, move || bootstrap_volume(vol))
             })
             .collect();

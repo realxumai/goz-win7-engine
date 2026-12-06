@@ -11,7 +11,7 @@ use super::{Exit, HelpScreen};
 use crate::types::{SortDir, SortSpec};
 
 /// What `-version` prints: goz and its version.
-pub const VERSION_LINE: &str = concat!("goz ", env!("CARGO_PKG_VERSION"));
+pub const VERSION_LINE: &str = concat!("goz-win7 ", env!("CARGO_PKG_VERSION"));
 
 /// The help screen `screen` names, ending in a newline.
 pub fn help(screen: HelpScreen) -> String {
@@ -101,49 +101,50 @@ pub fn help(screen: HelpScreen) -> String {
     out
 }
 
-const USAGE: &str = "Usage: goz [switches] [search text]";
+const USAGE: &str = "Usage: goz-win7 [switches] [search text]";
 
-const INTRO: &str = "goz prints the full path of every indexed file and folder that \
+const INTRO: &str = "goz-win7 prints the full path of every indexed file and folder that \
      matches the search text, one per line, sorted by name. With no search text it \
      lists everything. A switch starts with a dash or a slash, and any dash inside \
      its name may be left out, so -sortpath is -sort-path. A second leading dash \
-     changes nothing, except for goz's own switches such as --json, which must be \
+     changes nothing, except for goz-win7's own switches such as --json, which must be \
      typed exactly. A value can follow an equals sign, as in -n=5. Two dashes alone \
      end the switches: the rest is search text. The search text follows Everything \
      1.5's syntax, as listed below. cmd and PowerShell take | < and > for \
      themselves, so escape them, as ^| in cmd, or pass -argv and quote the whole \
-     search text, as in goz -argv \"a b|c\". Without -argv the quotes reach the \
+     search text, as in goz-win7 -argv \"a b|c\". Without -argv the quotes reach the \
      search, as in es: \"a|b\" is a phrase whose | is text, and a value is quoted \
      alone, as in size:\">1mb\". A modifier such as case: or ww: applies to the \
      term or <group> it prefixes, is turned off by no, as in nocase:, and with a \
      leading ?, as in ?case:, applies to every later term. Case and accents are \
      ignored unless case: or diacritics: says otherwise, so cafe finds the \
-     accented name too. Search text goz cannot search as written, such as an \
+     accented name too. Search text goz-win7 cannot search as written, such as an \
      unbalanced <, a function it lacks, such as attrib:, or a regular \
      expression the regex crate refuses, exits 4.";
 
-const QUICK_FOOTER: &str = "Run goz --help for every switch, the search syntax and the exit codes.";
+const QUICK_FOOTER: &str =
+    "Run goz-win7 --help for every switch, the search syntax and the exit codes.";
 
 /// Complete command lines, as typed in cmd or PowerShell, with what each does.
 const EXAMPLES: &[(&str, &str)] = &[
-    ("goz report.pdf", "Find names that contain report.pdf"),
+    ("goz-win7 report.pdf", "Find names that contain report.pdf"),
     (
-        r#"goz -argv "report|invoice !draft""#,
+        r#"goz-win7 -argv "report|invoice !draft""#,
         "Either word, and not draft, in a name",
     ),
     (
-        r"goz -path C:\Users\me invoice",
+        r"goz-win7 -path C:\Users\me invoice",
         r"Find invoice anywhere below C:\Users\me",
     ),
     (
-        "goz -sort size -n 10 *.iso",
+        "goz-win7 -sort size -n 10 *.iso",
         "Show the 10 largest .iso files",
     ),
     (
-        "goz -export-csv out.csv -size ext:cs",
+        "goz-win7 -export-csv out.csv -size ext:cs",
         "Save the .cs files with sizes as CSV",
     ),
-    ("goz --status", "Check whether every volume is ready"),
+    ("goz-win7 --status", "Check whether every volume is ready"),
 ];
 
 /// Search text as goz receives it.
@@ -203,7 +204,7 @@ const SEARCH_TEXT: &[(&str, &str)] = &[
     (
         "dc:2020, da:today, rc:today",
         "Created, accessed or recently changed then, read as dm: reads a date; \
-         read from disk unless goz --config indexes them; rc: needs \
+         read from disk unless goz-win7 --config indexes them; rc: needs \
          index_recent_changes, as in Everything",
     ),
     (
@@ -292,7 +293,7 @@ const SEARCH_TEXT: &[(&str, &str)] = &[
     ),
     (
         "content:TEXT",
-        "Files whose content holds TEXT, read by goz itself under your \
+        "Files whose content holds TEXT, read by goz-win7 itself under your \
          account, as Everything reads them: plain text by its byte order \
          mark, as UTF-16, UTF-8 or ANSI; other files as bytes in each. The \
          modifiers apply; * ? ; are text. utf8content:, utf16content:, \
@@ -639,7 +640,7 @@ mod tests {
     #[test]
     fn every_example_parses() {
         for (example, _) in EXAMPLES {
-            assert!(example.starts_with("goz "), "{example}");
+            assert!(example.starts_with("goz-win7 "), "{example}");
             match crate::escompat::parse_command_line(example) {
                 Ok(Command::Run(plan)) => {
                     assert!(
@@ -717,7 +718,7 @@ mod tests {
         for switch in SWITCHES.iter().filter(|switch| switch.quick) {
             assert!(quick.contains(&first_usage(switch)), "{quick}");
         }
-        assert!(quick.contains("goz --help"), "{quick}");
+        assert!(quick.contains("goz-win7 --help"), "{quick}");
         assert!(quick.starts_with(VERSION_LINE), "{quick}");
     }
 

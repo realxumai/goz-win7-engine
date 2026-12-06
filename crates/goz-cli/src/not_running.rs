@@ -11,68 +11,65 @@ use std::path::{Path, PathBuf};
 use goz_core::proto::SERVICE_NAME;
 use goz_winfs::ServiceState;
 
-/// Where both binaries are published.
-const RELEASES: &str = "https://github.com/mustafaahci/goz/releases/latest";
-
 /// What to print, after es's line, when the daemon's pipe does not exist:
-/// the goz service's state and the commands that fix it.
+/// the goz-win7 service's state and the commands that fix it.
 pub(crate) fn advice() -> String {
     let state = goz_winfs::service_state(SERVICE_NAME).map_err(|e| e.to_string());
     advice_for(state, gozd_folder().as_deref())
 }
 
-/// The folder of the running goz.exe, if gozd.exe is there too.
+/// The folder of the running goz-win7.exe, if goz-win7d.exe is there too.
 fn gozd_folder() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let folder = exe.parent()?;
     folder
-        .join("gozd.exe")
+        .join("goz-win7d.exe")
         .is_file()
         .then(|| folder.to_path_buf())
 }
 
-/// [`advice`] for one service state; `gozd_folder` is where gozd.exe sits
-/// beside goz.exe, if it does.
+/// [`advice`] for one service state; `gozd_folder` is where goz-win7d.exe
+/// sits beside goz-win7.exe, if it does.
 fn advice_for(state: Result<ServiceState, String>, gozd_folder: Option<&Path>) -> String {
     const ADMIN: &str = "open a terminal as administrator and run:";
     let name = SERVICE_NAME;
     match state {
         Ok(ServiceState::NotInstalled) => match gozd_folder {
             Some(folder) => format!(
-                "goz: the {name} service is not installed. To install and start it, {ADMIN}\n  \
+                "goz-win7: the {name} service is not installed. To install and start it, {ADMIN}\n  \
                  pushd \"{}\"\n  \
-                 .\\gozd.exe install\n",
+                 .\\goz-win7d.exe install\n",
                 folder.display()
             ),
             None => format!(
-                "goz: the {name} service is not installed, and gozd.exe is not next to \
-                 goz.exe. Get both from:\n  {RELEASES}\n"
+                "goz-win7: the {name} service is not installed, and goz-win7d.exe is not next to \
+                 goz-win7.exe. Get both from the goz-win7 package you downloaded.\n"
             ),
         },
         Ok(ServiceState::Disabled) => format!(
-            "goz: the {name} service is disabled. To turn it on, {ADMIN}\n  \
+            "goz-win7: the {name} service is disabled. To turn it on, {ADMIN}\n  \
              sc.exe config {name} start= auto\n  \
              net start {name}\n"
         ),
         Ok(ServiceState::Stopped) => {
             format!(
-                "goz: the {name} service is stopped. To start it, {ADMIN}\n  net start {name}\n"
+                "goz-win7: the {name} service is stopped. To start it, {ADMIN}\n  net start {name}\n"
             )
         }
         // Running without its pipe is the moment between the two at start.
         Ok(ServiceState::Starting | ServiceState::Running) => format!(
-            "goz: the {name} service is starting and answers searches within a few \
+            "goz-win7: the {name} service is starting and answers searches within a few \
              seconds, while it builds its index; try again shortly\n"
         ),
         Ok(ServiceState::Stopping) => format!(
-            "goz: the {name} service is stopping. To start it again once it has stopped, \
+            "goz-win7: the {name} service is stopping. To start it again once it has stopped, \
              {ADMIN}\n  net start {name}\n"
         ),
         Ok(ServiceState::Paused) => format!(
-            "goz: the {name} service is paused. To resume it, {ADMIN}\n  net continue {name}\n"
+            "goz-win7: the {name} service is paused. To resume it, {ADMIN}\n  net continue {name}\n"
         ),
         Err(error) => format!(
-            "goz: gozd is not running, and the state of the {name} service could not be \
+            "goz-win7: goz-win7d is not running, and the state of the {name} service could not be \
              read: {error}\n"
         ),
     }
@@ -92,30 +89,33 @@ mod tests {
 
     #[test]
     fn each_state_prints_the_commands_that_fix_it() {
-        let folder = Path::new(r"C:\Program Files\goz");
+        let folder = Path::new(r"C:\Program Files\goz-win7");
         let cases: [(ServiceState, Option<&Path>, &[&str]); 8] = [
             (
                 ServiceState::NotInstalled,
                 Some(folder),
-                &[r#"pushd "C:\Program Files\goz""#, r".\gozd.exe install"],
+                &[
+                    r#"pushd "C:\Program Files\goz-win7""#,
+                    r".\goz-win7d.exe install",
+                ],
             ),
-            (ServiceState::NotInstalled, None, &[RELEASES]),
+            (ServiceState::NotInstalled, None, &[]),
             (
                 ServiceState::Disabled,
                 None,
-                &["sc.exe config goz start= auto", "net start goz"],
+                &["sc.exe config goz-win7 start= auto", "net start goz-win7"],
             ),
-            (ServiceState::Stopped, None, &["net start goz"]),
+            (ServiceState::Stopped, None, &["net start goz-win7"]),
             (ServiceState::Starting, None, &[]),
             (ServiceState::Running, None, &[]),
-            (ServiceState::Stopping, None, &["net start goz"]),
-            (ServiceState::Paused, None, &["net continue goz"]),
+            (ServiceState::Stopping, None, &["net start goz-win7"]),
+            (ServiceState::Paused, None, &["net continue goz-win7"]),
         ];
         for (state, folder, expected) in cases {
             let advice = advice_for(Ok(state), folder);
             assert_eq!(commands(&advice), expected, "{state:?}: {advice}");
             assert!(
-                advice.starts_with("goz: ") && advice.ends_with('\n'),
+                advice.starts_with("goz-win7: ") && advice.ends_with('\n'),
                 "{advice}"
             );
             // No dash as punctuation.

@@ -355,7 +355,7 @@ impl Today {
 fn point(text: &str, clock: &dyn LocalClock) -> Result<Value, QueryError> {
     let text = text.trim();
     let lower = text.to_ascii_lowercase();
-    let out_of_range = || malformed(format!("{text} is outside the dates goz can compare"));
+    let out_of_range = || malformed(format!("{text} is outside the dates goz-win7 can compare"));
     if let Some(t) = filetime(&lower) {
         return Ok(Value::Period {
             start: t,
@@ -451,7 +451,7 @@ fn relative(
     text: &str,
     clock: &dyn LocalClock,
 ) -> Result<Option<Relative>, QueryError> {
-    let out_of_range = || malformed(format!("{text} is outside the dates goz can compare"));
+    let out_of_range = || malformed(format!("{text} is outside the dates goz-win7 can compare"));
     let today = || Today::read(clock).ok_or_else(out_of_range);
     let days = |offset: i64| -> Result<Option<Relative>, QueryError> {
         let day = today()?.day;
@@ -505,7 +505,9 @@ fn relative(
             .parse::<i64>()
             .ok()
             .filter(|&n| n <= 1_000_000)
-            .ok_or_else(|| malformed(format!("{text} reaches further than goz can compare")))?;
+            .ok_or_else(|| {
+                malformed(format!("{text} reaches further than goz-win7 can compare"))
+            })?;
         if n == 0 {
             return Err(malformed(format!("{text}: give a count above 0")));
         }
@@ -554,7 +556,7 @@ fn relative(
 /// calendar, keeping the time of day and landing on the month's last day
 /// when it is shorter.
 fn step(clock: &dyn LocalClock, unit: Unit, n: i64) -> Result<i64, QueryError> {
-    let too_far = || malformed("the count reaches further than goz can compare".to_string());
+    let too_far = || malformed("the count reaches further than goz-win7 can compare".to_string());
     let now = clock.now();
     if let Some(ticks) = unit.ticks() {
         return n

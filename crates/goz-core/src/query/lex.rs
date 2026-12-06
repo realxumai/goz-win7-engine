@@ -551,23 +551,23 @@ enum Named {
 }
 
 /// Why `child-size:` and `child-folder-size:` are refused.
-const NO_CHILD_FOLDER_SIZES: &str = "goz does not yet test a child folder's size from its \
+const NO_CHILD_FOLDER_SIZES: &str = "goz-win7 does not yet test a child folder's size from its \
                                      folder sizes, as Everything does; child-file-size: \
                                      tests the files alone";
 /// Why `parent-size:` is refused.
-const NO_FOLDER_SIZES: &str = "goz does not yet test a parent's size from its folder sizes";
+const NO_FOLDER_SIZES: &str = "goz-win7 does not yet test a parent's size from its folder sizes";
 /// Why the date created, accessed, changed and run, run count and
 /// attribute functions of related entries are refused.
-const NO_SUCH_DATA: &str = "goz answers a related entry's size and date modified, and \
+const NO_SUCH_DATA: &str = "goz-win7 answers a related entry's size and date modified, and \
                             dc:, da:, rc: and attrib: of the entry itself; it keeps no \
                             dates run or run counts, and does not read related entries' \
                             dates created, accessed or recently changed or attributes";
 /// Why the occurrence counts are refused.
 const NO_OCCURRENCES: &str = "it counts the hits of the query's child: or descendant: term \
-                              in each folder, which goz does not keep; child-count:, \
+                              in each folder, which goz-win7 does not keep; child-count:, \
                               descendant-count: and child: answer the other questions";
 /// Why the counts read from disk are refused.
-const NO_DISK: &str = "goz answers from its index and never reads a folder from disk; \
+const NO_DISK: &str = "goz-win7 answers from its index and never reads a folder from disk; \
                        child-count: counts what the index holds";
 
 impl Prefix {

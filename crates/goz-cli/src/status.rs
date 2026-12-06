@@ -7,7 +7,7 @@ use std::fmt::Write;
 /// the daemon's own memory.
 pub(crate) fn render(s: &DaemonStatus) -> String {
     let mut out = String::new();
-    let _ = writeln!(out, "gozd status: {} volume(s)", s.volumes.len());
+    let _ = writeln!(out, "goz-win7d status: {} volume(s)", s.volumes.len());
     for v in &s.volumes {
         volume(&mut out, v);
     }
@@ -172,7 +172,7 @@ mod tests {
         let line = format!("  {:<8} {:>12} entries  phase={phase}\n", r"C:\", 1234);
         assert_eq!(
             report(healthy()),
-            format!("gozd status: 1 volume(s)\n{line}")
+            format!("goz-win7d status: 1 volume(s)\n{line}")
         );
     }
 

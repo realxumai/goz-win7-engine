@@ -13,10 +13,10 @@
 use std::process::{Command, Output, Stdio};
 
 fn goz<const N: usize>(args: [&str; N]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_goz"))
+    Command::new(env!("CARGO_BIN_EXE_goz-win7"))
         .args(args)
         .output()
-        .expect("failed to spawn the goz binary")
+        .expect("failed to spawn the goz-win7 binary")
 }
 
 fn stderr(out: &Output) -> String {
@@ -38,7 +38,7 @@ fn unknown_switch_exits_6() {
         stderr(&out)
     );
     assert!(
-        stderr(&out).contains("run goz --help"),
+        stderr(&out).contains("run goz-win7 --help"),
         "stderr: {}",
         stderr(&out)
     );
@@ -59,7 +59,7 @@ fn help_prints_to_stdout_and_exits_0() {
         assert_eq!(out.status.code(), Some(0), "{arg}: {}", stderr(&out));
         assert!(stderr(&out).is_empty(), "{arg}: {}", stderr(&out));
         let text = stdout(&out);
-        assert!(text.contains("Usage: goz"), "{arg}: {text}");
+        assert!(text.contains("Usage: goz-win7"), "{arg}: {text}");
         assert!(text.contains(screen), "{arg}: {text}");
     }
 }
@@ -72,7 +72,7 @@ fn version_prints_to_stdout_and_exits_0() {
         assert_eq!(out.status.code(), Some(0), "{arg}: {}", stderr(&out));
         assert_eq!(
             stdout(&out),
-            format!("goz {}\n", env!("CARGO_PKG_VERSION")),
+            format!("goz-win7 {}\n", env!("CARGO_PKG_VERSION")),
             "{arg}"
         );
     }
@@ -80,11 +80,11 @@ fn version_prints_to_stdout_and_exits_0() {
 
 /// `goz --help` with `stdout`, its stderr captured.
 fn help_into(stdout: Stdio) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_goz"))
+    Command::new(env!("CARGO_BIN_EXE_goz-win7"))
         .arg("--help")
         .stdout(stdout)
         .output()
-        .expect("failed to spawn the goz binary")
+        .expect("failed to spawn the goz-win7 binary")
 }
 
 /// A reader that closed early, as in `goz --help | more` quit at once, is a
@@ -105,7 +105,7 @@ fn help_into_a_closed_pipe_exits_0() {
 fn help_to_an_unwritable_stdout_exits_5() {
     #[cfg(windows)]
     let (unwritable, path) = {
-        let path = std::env::temp_dir().join(format!("goz-read-only-{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("goz-win7-read-only-{}", std::process::id()));
         std::fs::write(&path, b"").expect("a temp file");
         let file = std::fs::File::open(&path).expect("the temp file, read only");
         (file, Some(path))
@@ -124,7 +124,7 @@ fn help_to_an_unwritable_stdout_exits_5() {
     }
     assert_eq!(out.status.code(), Some(5), "stderr: {}", stderr(&out));
     assert!(
-        stderr(&out).starts_with("goz: writing to stdout failed: "),
+        stderr(&out).starts_with("goz-win7: writing to stdout failed: "),
         "stderr: {}",
         stderr(&out)
     );
@@ -151,13 +151,16 @@ fn malformed_search_text_exits_4() {
     for (args, message) in [
         (
             &["<foo", "bar"][..],
-            "goz: unbalanced '<' at column 1: the group it opens is never closed with '>'",
+            "goz-win7: unbalanced '<' at column 1: the group it opens is never closed with '>'",
         ),
         (
             &["foo|bar>"][..],
-            "goz: unbalanced '>' at column 8: there is no '<' for it to close",
+            "goz-win7: unbalanced '>' at column 8: there is no '<' for it to close",
         ),
-        (&["-argv", "<a|b"][..], "goz: unbalanced '<' at column 1"),
+        (
+            &["-argv", "<a|b"][..],
+            "goz-win7: unbalanced '<' at column 1",
+        ),
         (&["gr<a|e>y"][..], "group expansion such as gr<a|e>y"),
         (
             &["!date-run:today"][..],
@@ -165,14 +168,14 @@ fn malformed_search_text_exits_4() {
         ),
         (
             &["content:a", "content:b", "content:c", "content:d"][..],
-            "the query has 4 content: terms; goz searches at most 3 in one query",
+            "the query has 4 content: terms; goz-win7 searches at most 3 in one query",
         ),
         (&["-r", "(?<=a)b"][..], "look-around"),
     ] {
-        let out = Command::new(env!("CARGO_BIN_EXE_goz"))
+        let out = Command::new(env!("CARGO_BIN_EXE_goz-win7"))
             .args(args)
             .output()
-            .expect("failed to spawn the goz binary");
+            .expect("failed to spawn the goz-win7 binary");
         assert_eq!(out.status.code(), Some(4), "{args:?}: {}", stderr(&out));
         assert!(stderr(&out).contains(message), "{args:?}: {}", stderr(&out));
         assert!(stdout(&out).is_empty(), "{args:?}: {}", stdout(&out));
@@ -193,13 +196,13 @@ fn a_non_unicode_argument_exits_4() {
         use std::os::unix::ffi::OsStringExt;
         std::ffi::OsString::from_vec(vec![b'a', 0xFF])
     };
-    let out = Command::new(env!("CARGO_BIN_EXE_goz"))
+    let out = Command::new(env!("CARGO_BIN_EXE_goz-win7"))
         .arg(&bad)
         .output()
-        .expect("failed to spawn the goz binary");
+        .expect("failed to spawn the goz-win7 binary");
     assert_eq!(out.status.code(), Some(4), "stderr: {}", stderr(&out));
     assert!(
-        stderr(&out).contains("goz: the command line is not valid Unicode: ")
+        stderr(&out).contains("goz-win7: the command line is not valid Unicode: ")
             && stderr(&out).contains("a\u{FFFD}"),
         "stderr: {}",
         stderr(&out)
@@ -222,7 +225,7 @@ fn unwritable_export_path_exits_5() {
     // A directory that cannot exist, made unique so a stale tree cannot make
     // this pass for the wrong reason (a creatable path would reach connect).
     let missing = std::env::temp_dir()
-        .join(format!("goz-absent-{}", std::process::id()))
+        .join(format!("goz-win7-absent-{}", std::process::id()))
         .join("out.csv");
     assert!(!missing.exists());
 

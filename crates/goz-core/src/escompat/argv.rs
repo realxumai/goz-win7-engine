@@ -309,7 +309,7 @@ impl EsFatal {
     fn unsupported_switch(token: &str) -> Self {
         Self {
             exit_code: Exit::UnknownSwitch.code(),
-            message: format!("goz does not support the es switch {token}"),
+            message: format!("goz-win7 does not support the es switch {token}"),
         }
     }
 
@@ -845,7 +845,7 @@ pub(super) const SWITCHES: &[Switch] = &[
         &["json"],
         Group::Output,
         SwitchAction::Format(OutputFormat::Json),
-        "Print es's JSON array; --json is goz's own object",
+        "Print es's JSON array; --json is goz-win7's own object",
     ),
     Switch {
         spelling: names(&["size"], &[], SwitchAction::Column(EsColumn::Size)),
@@ -949,7 +949,7 @@ pub(super) const SWITCHES: &[Switch] = &[
         spelling: names(&[], &["json"], SwitchAction::Json),
         group: Group::Output,
         quick: true,
-        help: "Print the results as goz's JSON object",
+        help: "Print the results as goz-win7's JSON object",
     },
     Switch {
         spelling: names(&["get-result-count"], &[], SwitchAction::ResultCount),
@@ -973,19 +973,19 @@ pub(super) const SWITCHES: &[Switch] = &[
         spelling: names(&[], &["status"], SwitchAction::Status),
         group: Group::Other,
         quick: true,
-        help: "Show the state of gozd and each volume",
+        help: "Show the state of goz-win7d and each volume",
     },
     Switch {
         spelling: names(&[], &["server-version"], SwitchAction::ServerVersion),
         group: Group::Other,
         quick: false,
-        help: "Print the version of the running gozd",
+        help: "Print the version of the running goz-win7d",
     },
     Switch {
         spelling: names(&[], &["config"], SwitchAction::Config),
         group: Group::Other,
         quick: false,
-        help: "Print gozd's index options; set KEY=0|1 ... changes them, from an elevated \
+        help: "Print goz-win7d's index options; set KEY=0|1 ... changes them, from an elevated \
                prompt: index_date_created, index_attributes ... (see README)",
     },
     row(
@@ -1016,7 +1016,7 @@ pub(super) const SWITCHES: &[Switch] = &[
         spelling: names(&["v", "version"], &["version"], SwitchAction::Version),
         group: Group::Other,
         quick: false,
-        help: "Print the version of goz",
+        help: "Print the version of goz-win7",
     },
     Switch {
         spelling: names(
@@ -1026,7 +1026,7 @@ pub(super) const SWITCHES: &[Switch] = &[
         ),
         group: Group::Other,
         quick: false,
-        help: "Skip the check that the pipe server is the elevated gozd, for testing",
+        help: "Skip the check that the pipe server is the elevated goz-win7d, for testing",
     },
 ];
 
@@ -2305,17 +2305,17 @@ mod tests {
             "<>",
         ] {
             assert_eq!(plan(&[text]).query, text, "split: {text}");
-            assert_eq!(line(&format!("goz {text}")).query, text, "raw: {text}");
+            assert_eq!(line(&format!("goz-win7 {text}")).query, text, "raw: {text}");
             assert_eq!(
-                line(&format!("goz -argv \"{text}\"")).query,
+                line(&format!("goz-win7 -argv \"{text}\"")).query,
                 text,
                 "-argv: {text}"
             );
         }
         // In es's reading the quotes reach the parser, so a quoted operator
         // is literal text, and a quoted value is still a value.
-        assert_eq!(line(r#"goz "a|b""#).query, r#""a|b""#);
-        assert_eq!(line(r#"goz size:">1mb""#).query, r#"size:">1mb""#);
+        assert_eq!(line(r#"goz-win7 "a|b""#).query, r#""a|b""#);
+        assert_eq!(line(r#"goz-win7 size:">1mb""#).query, r#"size:">1mb""#);
     }
 
     /// Search text that is malformed whatever the clock exits 4 with the
@@ -2357,13 +2357,13 @@ mod tests {
         let msg = refused(&["*.txt", "!sibling:$stem:.doc"]);
         assert!(msg.contains("the substitution $stem:"), "{msg}");
         assert_eq!(
-            parse_command_line("goz -argv \"<a b\"")
+            parse_command_line("goz-win7 -argv \"<a b\"")
                 .unwrap_err()
                 .exit_code,
             4
         );
         // es's reading keeps the quotes, so a quoted `<` is literal text.
-        assert_eq!(line(r#"goz "<a b""#).query, r#""<a b""#);
+        assert_eq!(line(r#"goz-win7 "<a b""#).query, r#""<a b""#);
         // A date is gozd's to judge, against its own clock.
         assert_eq!(plan(&["dm:today|dm:2024-05"]).query, "dm:today|dm:2024-05");
         assert_eq!(plan(&["dm:notadate"]).query, "dm:notadate");
@@ -2441,7 +2441,7 @@ mod tests {
             let printed = plan(&[flag]);
             assert_eq!(printed.format, Some(format), "{flag}");
             assert_eq!(printed.export_file, None);
-            assert!(!printed.json, "-json is es's array, not goz's object");
+            assert!(!printed.json, "-json is es's array, not goz-win7's object");
             let export = format!("-export{flag}");
             let written = plan(&[&export, "f"]);
             assert_eq!(written.format, Some(format), "{export}");
@@ -2659,15 +2659,15 @@ mod tests {
     /// phrase, and a quoted switch is search text.
     #[test]
     fn a_raw_command_line_keeps_the_quotes_of_search_text() {
-        assert_eq!(line(r#"goz "foo bar""#).query, r#""foo bar""#);
-        assert_eq!(line(r#"goz a "b c" d"#).query, r#"a "b c" d"#);
-        assert_eq!(line(r#"goz ab"c d"e"#).query, r#"ab"c d"e"#);
-        assert_eq!(line(r#"goz "-n""#).query, r#""-n""#);
-        assert_eq!(line(r#"goz """x"#).query, "&quot:x");
-        assert_eq!(line(r#""C:\Program Files\goz.exe" a"#).query, "a");
-        assert_eq!(line(r#"goz """#).query, r#""""#);
-        assert_eq!(line("goz").query, "");
-        assert_eq!(line("goz   ").query, "");
+        assert_eq!(line(r#"goz-win7 "foo bar""#).query, r#""foo bar""#);
+        assert_eq!(line(r#"goz-win7 a "b c" d"#).query, r#"a "b c" d"#);
+        assert_eq!(line(r#"goz-win7 ab"c d"e"#).query, r#"ab"c d"e"#);
+        assert_eq!(line(r#"goz-win7 "-n""#).query, r#""-n""#);
+        assert_eq!(line(r#"goz-win7 """x"#).query, "&quot:x");
+        assert_eq!(line(r#""C:\Program Files\goz-win7.exe" a"#).query, "a");
+        assert_eq!(line(r#"goz-win7 """#).query, r#""""#);
+        assert_eq!(line("goz-win7").query, "");
+        assert_eq!(line("goz-win7   ").query, "");
         assert_eq!(line("").query, "");
     }
 
@@ -2675,34 +2675,37 @@ mod tests {
     /// `CommandLineToArgvW` gets wrong for a folder ending in one.
     #[test]
     fn a_raw_command_line_unquotes_parameters_only() {
-        let parsed = line(r#"goz -path "C:\my dir\" -n 5 x"#);
+        let parsed = line(r#"goz-win7 -path "C:\my dir\" -n 5 x"#);
         assert_eq!(parsed.scope.as_deref(), Some(r"C:\my dir\"));
         assert_eq!(parsed.limit, Some(5));
         assert_eq!(parsed.query, "x");
         assert_eq!(
-            line(r#"goz -path C:\a"b c"d"#).scope.as_deref(),
+            line(r#"goz-win7 -path C:\a"b c"d"#).scope.as_deref(),
             Some(r"C:\ab cd")
         );
-        assert_eq!(line(r#"goz -q """a""""#).query, r#""a""#);
+        assert_eq!(line(r#"goz-win7 -q """a""""#).query, r#""a""#);
     }
 
     #[test]
     fn a_raw_command_line_splits_at_an_equals_sign_before_any_quote() {
-        assert_eq!(line("goz -n=5").limit, Some(5));
+        assert_eq!(line("goz-win7 -n=5").limit, Some(5));
         assert_eq!(
-            line(r#"goz -path="C:\a b" x"#).scope.as_deref(),
+            line(r#"goz-win7 -path="C:\a b" x"#).scope.as_deref(),
             Some(r"C:\a b")
         );
-        assert_eq!(line("goz -path= x").scope.as_deref(), Some(""));
-        assert_eq!(line("goz -n=5 x").query, "x");
+        assert_eq!(line("goz-win7 -path= x").scope.as_deref(), Some(""));
+        assert_eq!(line("goz-win7 -n=5 x").query, "x");
         // After a quote, or without a leading dash, it is ordinary text.
-        assert_eq!(line(r#"goz a=b"#).query, "a=b");
-        assert_eq!(line(r#"goz "-a"=b"#).query, r#""-a"=b"#);
-        let err = parse_command_line("goz -size=5 x").unwrap_err();
+        assert_eq!(line(r#"goz-win7 a=b"#).query, "a=b");
+        assert_eq!(line(r#"goz-win7 "-a"=b"#).query, r#""-a"=b"#);
+        let err = parse_command_line("goz-win7 -size=5 x").unwrap_err();
         assert_eq!(err.exit_code, 6);
         assert!(err.message.contains("-size="), "{}", err.message);
-        assert_eq!(parse_command_line("goz -n").unwrap_err().exit_code, 4);
-        assert_eq!(parse_command_line("goz -n   ").unwrap_err().exit_code, 4);
+        assert_eq!(parse_command_line("goz-win7 -n").unwrap_err().exit_code, 4);
+        assert_eq!(
+            parse_command_line("goz-win7 -n   ").unwrap_err().exit_code,
+            4
+        );
     }
 
     /// `-argv` reads what follows as most programs read their arguments,
@@ -2710,26 +2713,31 @@ mod tests {
     /// gets its words back.
     #[test]
     fn argv_mode_removes_quotes_from_later_search_text() {
-        assert_eq!(line(r#"goz -argv "a b" c"#).query, "a b c");
-        assert_eq!(line(r#"goz "a b" -argv "c d""#).query, r#""a b" c d"#);
+        assert_eq!(line(r#"goz-win7 -argv "a b" c"#).query, "a b c");
+        assert_eq!(line(r#"goz-win7 "a b" -argv "c d""#).query, r#""a b" c d"#);
         assert_eq!(
-            line(r#"goz -argv "a b" -no-argv "c d""#).query,
+            line(r#"goz-win7 -argv "a b" -no-argv "c d""#).query,
             r#"a b "c d""#
         );
-        assert_eq!(line(r#"goz -argv "\"-exit\"""#).query, r#""-exit""#);
-        assert_eq!(line(r#"goz -argv "a\\b""#).query, r"a\b");
+        assert_eq!(line(r#"goz-win7 -argv "\"-exit\"""#).query, r#""-exit""#);
+        assert_eq!(line(r#"goz-win7 -argv "a\\b""#).query, r"a\b");
         // A parameter reads the same in both.
         assert_eq!(
-            line(r#"goz -argv -path "C:\my dir\\" x"#).scope.as_deref(),
+            line(r#"goz-win7 -argv -path "C:\my dir\\" x"#)
+                .scope
+                .as_deref(),
             Some(r"C:\my dir\\")
         );
     }
 
     #[test]
     fn q_star_keeps_the_rest_of_a_raw_command_line_as_it_is() {
-        assert_eq!(line(r#"goz a -q* "b  c" -n 5"#).query, r#"a "b  c" -n 5"#);
-        assert_eq!(line(r#"goz -- "b c" -n"#).query, r#""b c" -n"#);
-        assert_eq!(line("goz -q*").query, "");
+        assert_eq!(
+            line(r#"goz-win7 a -q* "b  c" -n 5"#).query,
+            r#"a "b  c" -n 5"#
+        );
+        assert_eq!(line(r#"goz-win7 -- "b c" -n"#).query, r#""b c" -n"#);
+        assert_eq!(line("goz-win7 -q*").query, "");
     }
 
     proptest! {

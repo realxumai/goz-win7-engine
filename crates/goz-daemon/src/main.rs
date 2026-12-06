@@ -40,7 +40,7 @@ mod watch;
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
-#[command(name = "gozd", version, about = "goz indexing daemon")]
+#[command(name = "goz-win7d", version, about = "goz-win7 indexing daemon")]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -94,7 +94,7 @@ fn run_daemon(service: bool) -> anyhow::Result<()> {
 
 #[cfg(not(windows))]
 fn run_daemon(_service: bool) -> anyhow::Result<()> {
-    anyhow::bail!("goz requires Windows (it reads the NTFS MFT and USN journal)")
+    anyhow::bail!("goz-win7 requires Windows (it reads the NTFS MFT and USN journal)")
 }
 
 #[cfg(windows)]
@@ -114,17 +114,17 @@ fn do_status() -> anyhow::Result<()> {
 
 #[cfg(not(windows))]
 fn do_install() -> anyhow::Result<()> {
-    anyhow::bail!("the goz service requires Windows")
+    anyhow::bail!("the goz-win7 service requires Windows")
 }
 
 #[cfg(not(windows))]
 fn do_uninstall() -> anyhow::Result<()> {
-    anyhow::bail!("the goz service requires Windows")
+    anyhow::bail!("the goz-win7 service requires Windows")
 }
 
 #[cfg(not(windows))]
 fn do_status() -> anyhow::Result<()> {
-    anyhow::bail!("the goz service requires Windows")
+    anyhow::bail!("the goz-win7 service requires Windows")
 }
 
 #[cfg(windows)]
@@ -132,7 +132,7 @@ fn run_scan(query: Option<String>) -> anyhow::Result<()> {
     use std::time::Instant;
 
     if !goz_winfs::is_elevated() {
-        eprintln!("note: gozd is not elevated; raw volume access will likely fail.");
+        eprintln!("note: goz-win7d is not elevated; raw volume access will likely fail.");
         eprintln!("      run from an elevated terminal for a real scan.\n");
     }
 
@@ -234,5 +234,5 @@ fn run_demo_query(scans: &[bootstrap::BootstrappedVolume], query: &str) -> anyho
 
 #[cfg(not(windows))]
 fn run_scan(_query: Option<String>) -> anyhow::Result<()> {
-    anyhow::bail!("goz requires Windows (it reads the NTFS MFT and USN journal)")
+    anyhow::bail!("goz-win7 requires Windows (it reads the NTFS MFT and USN journal)")
 }

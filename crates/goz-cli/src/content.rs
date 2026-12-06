@@ -257,7 +257,7 @@ pub(crate) fn run(
             Ok(()) => {}
             Err(Halt::Cancelled) => cancelled(),
             Err(Halt::TooMany) => {
-                eprintln!("goz: {}", too_many());
+                eprintln!("goz-win7: {}", too_many());
                 return Err(Exit::BadParam.into());
             }
             Err(Halt::Client(e)) => return Err(request_failed(e)),
@@ -317,7 +317,9 @@ pub(crate) fn run(
     }
     if plan.total_size {
         if pending {
-            eprintln!("goz: warning: some file sizes are not read yet; the total leaves them out");
+            eprintln!(
+                "goz-win7: warning: some file sizes are not read yet; the total leaves them out"
+            );
         }
         let size = matches
             .iter()
@@ -412,7 +414,7 @@ fn read_all(
             }
             if show {
                 let line = format!(
-                    "\rgoz: searching content: {} of {} files",
+                    "\rgoz-win7: searching content: {} of {} files",
                     done.load(Ordering::Relaxed),
                     to_read.len()
                 );
@@ -445,7 +447,7 @@ fn too_many() -> String {
 
 /// Ends the run as Ctrl+C asked, with nothing written.
 fn cancelled() -> ! {
-    eprintln!("goz: content search cancelled");
+    eprintln!("goz-win7: content search cancelled");
     let _ = std::io::stderr().flush();
     std::process::exit(CTRL_C_EXIT as i32)
 }
@@ -523,7 +525,8 @@ mod tests {
     /// not on the disk, here an offline one, is not read.
     #[test]
     fn files_are_read_through_windows_as_everything_reads_them() {
-        let dir = std::env::temp_dir().join(format!("goz-content-test-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("goz-win7-content-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let blob = [&b"\x00\x01\x02needle\x00\x00"[..], &utf16le("wneedle")].concat();
         let files: [(&str, Vec<u8>); 5] = [

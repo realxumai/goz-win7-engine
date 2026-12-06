@@ -135,7 +135,7 @@ mod tests {
     #[test]
     fn a_service_that_does_not_exist_is_not_installed() {
         assert_eq!(
-            service_state("goz-test-no-such-service").expect("any user may ask the SCM"),
+            service_state("goz-win7-test-no-such-service").expect("any user may ask the SCM"),
             ServiceState::NotInstalled
         );
     }

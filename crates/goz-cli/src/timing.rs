@@ -79,7 +79,7 @@ impl Timing {
             n => format!("{n} pages"),
         };
         format!(
-            "goz: timing: {}; {pages}, {} rows\n",
+            "goz-win7: timing: {}; {pages}, {} rows\n",
             parts.join(", "),
             self.rows
         )
@@ -105,7 +105,7 @@ mod tests {
         timing.page_at(ms(70.24), 100);
         assert_eq!(
             timing.report_at(ms(71.0)),
-            "goz: timing: process start 21.4 ms, connected at 2.3 ms, first page at 61.0 ms, \
+            "goz-win7: timing: process start 21.4 ms, connected at 2.3 ms, first page at 61.0 ms, \
              last page at 70.2 ms, done at 71.0 ms; 2 pages, 4196 rows\n"
         );
     }
@@ -116,7 +116,7 @@ mod tests {
         let timing = Timing::new(None, Instant::now());
         assert_eq!(
             timing.report_at(ms(3.0)),
-            "goz: timing: done at 3.0 ms; 0 pages, 0 rows\n"
+            "goz-win7: timing: done at 3.0 ms; 0 pages, 0 rows\n"
         );
     }
 }

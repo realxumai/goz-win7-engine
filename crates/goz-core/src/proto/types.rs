@@ -18,11 +18,11 @@ use crate::types::{SortSpec, VolumePhase};
 pub const PROTO_VERSION: u16 = 1;
 
 /// The daemon's named pipe.
-pub const PIPE_NAME: &str = r"\\.\pipe\goz-v1";
+pub const PIPE_NAME: &str = r"\\.\pipe\goz-win7-v1";
 
 /// The Windows service the daemon installs as, the SCM and registry key
 /// name. Keep it stable across versions; it is independent of [`PIPE_NAME`].
-pub const SERVICE_NAME: &str = "goz";
+pub const SERVICE_NAME: &str = "goz-win7";
 
 /// Server-side decoder cap for client→server frames (1 MiB). A length prefix
 /// is a DoS lever; oversize frames poison the connection.
@@ -657,7 +657,7 @@ mod tests {
     fn response_hello_round_trips() {
         rt_response(&Response::Hello {
             proto: PROTO_VERSION,
-            server: "gozd 0.1.0".into(),
+            server: "goz-win7d 0.1.0".into(),
             ready: false,
             features: vec![
                 feature::WATCH.into(),
@@ -674,7 +674,7 @@ mod tests {
     #[test]
     fn hello_without_features_reads_as_none() {
         let resp: Response =
-            serde_json::from_str(r#"{"t":"Hello","proto":1,"server":"gozd","ready":true}"#)
+            serde_json::from_str(r#"{"t":"Hello","proto":1,"server":"goz-win7d","ready":true}"#)
                 .expect("an older Hello");
         assert!(matches!(resp, Response::Hello { features, .. } if features.is_empty()));
     }
@@ -790,13 +790,14 @@ mod tests {
     /// and a new Hello reads in a client that ignores the field.
     #[test]
     fn hello_features_are_optional() {
-        let resp: Response =
-            serde_json::from_str(r#"{"t":"Hello","proto":1,"server":"gozd 0.6.0","ready":true}"#)
-                .expect("an older hello");
+        let resp: Response = serde_json::from_str(
+            r#"{"t":"Hello","proto":1,"server":"goz-win7d 0.6.0","ready":true}"#,
+        )
+        .expect("an older hello");
         assert!(matches!(resp, Response::Hello { features, .. } if features.is_empty()));
         let json = serde_json::to_string(&Response::Hello {
             proto: 1,
-            server: "gozd".into(),
+            server: "goz-win7d".into(),
             ready: true,
             features: vec!["watch".into()],
         })
@@ -1015,14 +1016,14 @@ mod tests {
     fn unknown_json_fields_are_ignored() {
         // Additive evolution: a newer peer may send fields we don't know.
         let resp: Response = serde_json::from_str(
-            r#"{"t":"Hello","proto":1,"server":"gozd","ready":true,"new_field":[1,2,3]}"#,
+            r#"{"t":"Hello","proto":1,"server":"goz-win7d","ready":true,"new_field":[1,2,3]}"#,
         )
         .expect("top-level extra field");
         assert_eq!(
             resp,
             Response::Hello {
                 proto: 1,
-                server: "gozd".into(),
+                server: "goz-win7d".into(),
                 ready: true,
                 features: Vec::new(),
             },
