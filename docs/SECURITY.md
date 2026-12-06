@@ -11,4 +11,4 @@ goz-win7 has the same trust model as Everything. Stated plainly:
 
 ## Reporting a vulnerability
 
-Please report security issues privately rather than opening a public issue, using GitHub's [private vulnerability reporting](https://github.com/mustafaahci/goz/security/advisories/new) (the "Report a vulnerability" button under the repository's Security tab). You will get an acknowledgement, and a fix or mitigation plan once the report is confirmed.
+Please report security issues privately rather than opening a public issue, using GitHub's [private vulnerability reporting](https://github.com/realxumai/goz-win7-engine/security/advisories/new) (the "Report a vulnerability" button under the repository's Security tab). You will get an acknowledgement, and a fix or mitigation plan once the report is confirmed.

@@ -18,7 +18,7 @@ goz-win7 indexes every filename on your fixed NTFS volumes and answers substring
 
 ## Requirements
 
-- **Windows 7 SP1, 64-bit**, with KB2670838 (see [docs/WIN7.md](https://github.com/mustafaahci/goz-gui/blob/win7/docs/WIN7.md) in the GUI fork). It reads the NTFS MFT and USN journal; NTFS volumes only.
+- **Windows 7 SP1, 64-bit**, with KB2670838 (see [docs/WIN7.md](https://github.com/realxumai/goz-win7/blob/win7/docs/WIN7.md) in the GUI fork). It reads the NTFS MFT and USN journal; NTFS volumes only.
 - The pinned toolchain in `rust-toolchain.toml`, only if you build from source.
 
 ## Install
